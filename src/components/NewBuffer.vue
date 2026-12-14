@@ -302,6 +302,7 @@
         //background: #48b57e
         background: #efefef
         width: 420px
+        max-width: calc(100% - 32px)
         position: absolute
         top: 0
         left: 50%

@@ -134,6 +134,7 @@
         left: 50%
         transform: translateX(-50%)
         max-height: 100%
+        max-width: calc(100% - 32px)
         box-sizing: border-box
         display: flex
         flex-direction: column
@@ -152,6 +153,7 @@
             box-sizing: border-box
             border-radius: 2px
             width: 300px
+            max-width: 100%
             margin-bottom: 10px
             &:focus
                 outline: none

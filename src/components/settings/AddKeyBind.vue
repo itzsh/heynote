@@ -148,6 +148,8 @@
         
         .dialog
             width: 400px
+            max-width: calc(100% - 32px)
+            max-height: calc(100% - 32px)
             position: absolute
             top: 50%
             left: 50%
@@ -158,12 +160,15 @@
             border-radius: 5px
             box-shadow: 0 5px 30px rgba(0,0,0, 0.3)
             border: 2px solid #c0c0c0
+            overflow: hidden
             +dark-mode
                 background: #333
                 box-shadow: 0 5px 30px rgba(0,0,0, 0.7)
                 border: 2px solid #555
             .dialog-content
                 flex-grow: 1
+                min-height: 0
+                overflow-y: auto
                 padding: 20px
                 h3
                     font-size: 14px
@@ -201,6 +206,7 @@
 
             .footer
                 padding: 10px
+                flex-shrink: 0
                 background: #f1f1f1
                 border-radius: 0 0 5px 5px
                 text-align: right

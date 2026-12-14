@@ -373,6 +373,7 @@
         top: 0
         left: 50%
         width: 480px
+        max-width: calc(100% - 32px)
         transform: translateX(-50%)
         max-height: 100%
         box-sizing: border-box

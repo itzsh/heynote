@@ -276,6 +276,7 @@
 <style lang="sass" scoped>
     .folder-select-container
         width: 100%
+        max-height: 40vh
         overflow-y: auto
         background: #fff
         border: 1px solid #ccc

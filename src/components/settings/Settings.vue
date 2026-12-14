@@ -626,7 +626,7 @@
             top: 50%
             transform: translate(-50%, -50%)
             width: 820px
-            height: var(--dialog-height)
+            height: min(var(--dialog-height), 100%)
             max-width: 100%
             max-height: 100%
             display: flex
@@ -635,7 +635,7 @@
             background: #fff
             color: #333
             box-shadow: 0 0 25px rgba(0, 0, 0, 0.2)
-            overflow-y: auto
+            overflow: hidden
             &:active, &:selected, &:focus, &:focus-visible
                 border: none
                 outline: none
@@ -645,11 +645,14 @@
                 box-shadow: 0 0 25px rgba(0, 0, 0, 0.3)
             .dialog-content
                 flex-grow: 1
+                flex-shrink: 1
                 display: flex
-                height: calc(var(--dialog-height) - var(--bottom-bar-height))
+                min-height: 0
                 .sidebar
                     box-sizing: border-box
                     width: 140px
+                    flex-shrink: 0
+                    overflow-y: auto
                     border-right: 1px solid #eee
                     padding-top: 20px
                     +dark-mode
@@ -662,15 +665,25 @@
                         margin-bottom: 20px
                 .settings-content
                     flex-grow: 1
+                    min-width: 0
                     padding: 40px
                     overflow-y: auto
+                    overflow-x: hidden
                     position: relative
                     select
                         height: 22px
                         margin: 4px 0
+                        +dark-mode
+                            background: #3b3b3b
+                            color: rgba(255, 255, 255, 0.9)
+                            border: 1px solid #5a5a5a
+                    @media (max-width: 600px)
+                        padding: 20px
                     .row
                         display: flex
+                        flex-wrap: wrap
                         .entry
+                            min-width: 0
                             margin-bottom: 24px
                             margin-right: 20px
                             &:last-child
@@ -723,6 +736,7 @@
             .bottom-bar
                 box-sizing: border-box
                 height: var(--bottom-bar-height)
+                flex-shrink: 0
                 border-radius: 0 0 5px 5px
                 background: #eee
                 text-align: right
