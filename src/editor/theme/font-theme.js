@@ -22,13 +22,17 @@ export const isMonospaceFont = Facet.define({
     combine: values => values.length ? values[0] : true,
 })
 
+// Latin/monospace fonts typically lack CJK glyphs. Include an explicit CJK
+// fallback so Chinese text uses a predictable system font and baseline.
+const CJK_FONT_FALLBACK = '"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", sans-serif'
+
 export function getFontTheme(fontFamily, fontSize) {
     fontSize = fontSize || window.heynote.defaultFontSize
     const computedFontFamily = fontFamily || window.heynote.defaultFontFamily
     return [
         EditorView.theme({
             '.cm-scroller': {
-                fontFamily: computedFontFamily,
+                fontFamily: `${computedFontFamily}, ${CJK_FONT_FALLBACK}`,
                 fontSize: (fontSize) +  "px",
             },
         }),

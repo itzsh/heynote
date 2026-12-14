@@ -3,7 +3,8 @@
 :root
     --tab-bar-height: 30px
     --status-bar-height: 21px
-    --system-font: -apple-system, system-ui, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif
+    --system-font: -apple-system, system-ui, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif
+    --ui-font: "Open Sans", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", sans-serif
 
 :root[theme='light']
     --status-bar-background: #48b57e
@@ -43,7 +44,7 @@ body
     padding: 0
     background: #f4f8f4
     color: #444
-    font-family: "Open Sans"
+    font-family: var(--ui-font)
     height: 100%
     font-size: 12px
     overscroll-behavior-y: none
@@ -51,7 +52,7 @@ body
         background: #252B37
 
 input, button
-    font-family: "Open Sans"
+    font-family: var(--ui-font)
 
 #app
     height: 100%
