@@ -115,6 +115,7 @@ const ipcRenderer = new IpcRenderer()
 // get initial settings
 let settingsData = localStorage.getItem("settings")
 let initialSettings = {
+    locale: "system",
     keymap: "default",
     emacsMetaKey: "alt",
     showLineNumberGutter: true,

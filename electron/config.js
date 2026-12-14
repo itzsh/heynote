@@ -34,6 +34,7 @@ const schema = {
     settings: {
         type: "object",
         properties: {
+            "locale": { "enum": ["system", "en", "zh-CN"], default: "system" },
             "keymap": { "enum": ["default", "emacs"], default:"default" },
             "emacsMetaKey": { "enum": [null, "alt", "meta"], default: null },
             "keyBindings": {
@@ -146,6 +147,7 @@ const schema = {
 
 const defaults = {
     settings: {
+        locale: "system",
         keymap: "default",
         emacsMetaKey: isMac ? "meta" : "alt",
         keyBindings: [],

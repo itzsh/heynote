@@ -2,24 +2,28 @@
     import fuzzysort from 'fuzzysort'
     import { LANGUAGES } from '../editor/languages.js'
 
-    const items = LANGUAGES.map(l => {
-        return {
-            "token": l.token, 
-            "name": l.name,
-            "guesslang": l.guesslang,
-        }
-    }).sort((a, b) => {
-        return a.name.localeCompare(b.name)
-    })
-    items.unshift({token: "auto", name:"Auto-detect"})
+    function createItems(autoLabel) {
+        const items = LANGUAGES.map(l => {
+            return {
+                "token": l.token,
+                "name": l.name,
+                "guesslang": l.guesslang,
+            }
+        }).sort((a, b) => {
+            return a.name.localeCompare(b.name)
+        })
+        items.unshift({token: "auto", name: autoLabel})
 
-    items.forEach((item, idx) => {
-        item.preparedName = fuzzysort.prepare(item.name)
-    })
+        items.forEach((item) => {
+            item.preparedName = fuzzysort.prepare(item.name)
+        })
+        return items
+    }
 
     export default {
         data() {
             return {
+                items: createItems(this.$t("languageSelector.autoDetect")),
                 selected: 0,
                 filter: "",
             }
@@ -33,9 +37,9 @@
         computed: {
             filteredItems() {
                 if (this.filter === "") {
-                    return items
+                    return this.items
                 }
-                const searchResults = fuzzysort.go(this.filter, items, {
+                const searchResults = fuzzysort.go(this.filter, this.items, {
                     keys: ['name', 'guesslang'],
                 })
                 return searchResults.map(result => {

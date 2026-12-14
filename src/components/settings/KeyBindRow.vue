@@ -24,7 +24,7 @@
             commandLabel() {
                 const cmd = HEYNOTE_COMMANDS[this.command]
                 if (cmd) {
-                    return `${cmd.category}: ${cmd.description}`
+                    return this.$tc(cmd.category, cmd.description)
                 }
                 return HEYNOTE_COMMANDS[this.command]?.description ||this.command
             },
@@ -52,7 +52,7 @@
                 v-if="!isDefault"
                 @click="$emit('delete')"
                 class="delete"
-            >Delete</button>
+            >{{ $t("common.delete") }}</button>
         </td>
 
         <td v-if="!isDefault" class="drag-handle"></td>

@@ -122,7 +122,7 @@
             v-model="name"
             :class="{ error: nameError }"
             ref="input"
-            placeholder="New folder name"
+            :placeholder="$t('folder.newFolderName')"
             maxlength="60"
             @keydown.stop="onKeyDown"
             @input="onInput"

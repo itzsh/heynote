@@ -4,6 +4,7 @@ import { openAboutWindow } from "./about";
 import { quit } from "./index"
 
 import { getLanguageName } from "@/src/common/language-code/language-code"
+import { t } from "./i18n"
 
 const isMac = process.platform === "darwin"
 
@@ -16,218 +17,239 @@ function getParentDirectory(path) {
 }
 
 
-const undoMenuItem = {
-    label: 'Undo',
-    accelerator: 'CommandOrControl+z',
-    click: (menuItem, window, event) => {
-        window?.webContents.send(UNDO_EVENT)
-    },
-}
-
-const redoMenuItem = {
-    label: 'Redo',
-    accelerator: 'CommandOrControl+Shift+z',
-    click: (menuItem, window, event) => {
-        window?.webContents.send(REDO_EVENT)
-    },
-}
-
-const selectAllMenuItem = {
-    label: 'Select All',
-    accelerator: 'CommandOrControl+a',
-    click: (menuItem, window, event) => {
-        window?.webContents.send(SELECT_ALL_EVENT)
-    },
-}
-
-const deleteBlockMenuItem = {
-    label: 'Delete block',
-    accelerator: 'CommandOrControl+Shift+D',
-    click: (menuItem, window, event) => {
-        window?.webContents.send(DELETE_BLOCK_EVENT)
-    },
-}
-
-const moveBlockMenuItem = {
-    label: 'Move block to another buffer…',
-    accelerator: 'CommandOrControl+S',
-    click: (menuItem, window, event) => {
-        window?.webContents.send(MOVE_BLOCK_EVENT)
-    },
-}
-
-const changeBufferMenuItem = {
-    label: 'Switch buffer…',
-    accelerator: 'CommandOrControl+P',
-    click: (menuItem, window, event) => {
-        window?.webContents.send(CHANGE_BUFFER_EVENT)
-    },
-}
-
-const template = [
-    // { role: 'appMenu' }
-    ...(isMac ? [{
-        label: app.name,
-        submenu: [
-            {
-                label: 'About', 
-                click: (menuItem, window, event) => {
-                    // open about window
-                    openAboutWindow()
-                },
-            },
-            { type: 'separator' },
-            changeBufferMenuItem,
-            {
-                label: 'Settings',
-                click: (menuItem, window, event) => {
-                    window?.webContents.send(OPEN_SETTINGS_EVENT)
-                },
-                accelerator: isMac ? 'Command+,': null,
-            },
-            { type: 'separator' },
-            { role: 'services' },
-            { type: 'separator' },
-            { role: 'hide' },
-            { role: 'hideOthers' },
-            { role: 'unhide' },
-            { type: 'separator' },
-            { role: 'quit' }
-        ]
-    }] : [{
-        role: 'fileMenu',
-        submenu: [
-            changeBufferMenuItem,
-            {
-                label: 'Settings',
-                click: (menuItem, window, event) => {
-                    window?.webContents.send(OPEN_SETTINGS_EVENT)
-                },
-            },
-            {
-                label: 'About', 
-                click: (menuItem, window, event) => {
-                    // open about window
-                    openAboutWindow()
-                },
-            },
-        ],
-    }]),
-    /*{
-        label: 'File',
-        submenu: [
-            isMac ? { role: 'close' } : { role: 'quit' }
-        ]
-    },*/
-    // { role: 'editMenu' }
-    {
-        label: 'Edit',
-        submenu: [
-            undoMenuItem,
-            redoMenuItem,
-            { type: 'separator' },
-            deleteBlockMenuItem,
-            moveBlockMenuItem,
-            { type: 'separator' },
-            { role: 'cut' },
-            { role: 'copy' },
-            { role: 'paste' },
-            ...(isMac ? [
-                { role: 'pasteAndMatchStyle' },
-                { role: 'delete' },
-                selectAllMenuItem,
-                { type: 'separator' },
-                {
-                    label: 'Speech',
-                    submenu: [
-                        { role: 'startSpeaking' },
-                        { role: 'stopSpeaking' }
-                    ]
-                }
-            ] : [
-                { role: 'delete' },
-                { type: 'separator' },
-                selectAllMenuItem,
-            ])
-        ]
-    },
-    // { role: 'viewMenu' }
-    {
-        label: 'View',
-        submenu: [
-            { role: 'reload' },
-            { role: 'forceReload' },
-            { role: 'toggleDevTools' },
-            { type: 'separator' },
-            { role: 'resetZoom' },
-            {
-                accelerator: 'CommandOrControl+=',
-                role: "zoomIn",
-                visible: false
-            },
-            {
-                accelerator: 'CmdOrCtrl+Plus',
-                role: "zoomIn",
-                visible: true
-            },
-            { role: 'zoomOut' },
-            { type: 'separator' },
-            { role: 'togglefullscreen' }
-        ]
-    },
-    // { role: 'windowMenu' }
-    {
-        label: 'Window',
-        submenu: [
-            { role: 'minimize' },
-            { role: 'zoom' },
-            ...(isMac ? [
-                { type: 'separator' },
-                { role: 'front' },
-                { type: 'separator' },
-                { role: 'window' }
-            ] : [
-                { role: 'close' }
-            ])
-        ]
-    },
-    {
-        role: 'help',
-        submenu: [
-            {
-                label: 'Documentation',
-                click: async () => {
-                    const { shell } = require('electron')
-                    await shell.openExternal('https://heynote.com/docs/')
-                }
-            },
-            {
-                label: 'Website',
-                click: async () => {
-                    const { shell } = require('electron')
-                    await shell.openExternal('https://heynote.com')
-                }
-            }
-        ]
+function undoMenuItem() {
+    return {
+        label: t("menu.undo"),
+        accelerator: 'CommandOrControl+z',
+        click: (menuItem, window, event) => {
+            window?.webContents.send(UNDO_EVENT)
+        },
     }
-]
+}
 
-export const menu = Menu.buildFromTemplate(template)
+function redoMenuItem() {
+    return {
+        label: t("menu.redo"),
+        accelerator: 'CommandOrControl+Shift+z',
+        click: (menuItem, window, event) => {
+            window?.webContents.send(REDO_EVENT)
+        },
+    }
+}
+
+function selectAllMenuItem() {
+    return {
+        label: t("menu.selectAll"),
+        accelerator: 'CommandOrControl+a',
+        click: (menuItem, window, event) => {
+            window?.webContents.send(SELECT_ALL_EVENT)
+        },
+    }
+}
+
+function deleteBlockMenuItem() {
+    return {
+        label: t("menu.deleteBlock"),
+        accelerator: 'CommandOrControl+Shift+D',
+        click: (menuItem, window, event) => {
+            window?.webContents.send(DELETE_BLOCK_EVENT)
+        },
+    }
+}
+
+function moveBlockMenuItem() {
+    return {
+        label: t("menu.moveBlock"),
+        accelerator: 'CommandOrControl+S',
+        click: (menuItem, window, event) => {
+            window?.webContents.send(MOVE_BLOCK_EVENT)
+        },
+    }
+}
+
+function changeBufferMenuItem() {
+    return {
+        label: t("menu.switchBuffer"),
+        accelerator: 'CommandOrControl+P',
+        click: (menuItem, window, event) => {
+            window?.webContents.send(CHANGE_BUFFER_EVENT)
+        },
+    }
+}
+
+function buildTemplate() {
+    return [
+        // { role: 'appMenu' }
+        ...(isMac ? [{
+            label: app.name,
+            submenu: [
+                {
+                    label: t("menu.about"),
+                    click: (menuItem, window, event) => {
+                        // open about window
+                        openAboutWindow()
+                    },
+                },
+                { type: 'separator' },
+                changeBufferMenuItem(),
+                {
+                    label: t("menu.settings"),
+                    click: (menuItem, window, event) => {
+                        window?.webContents.send(OPEN_SETTINGS_EVENT)
+                    },
+                    accelerator: isMac ? 'Command+,': null,
+                },
+                { type: 'separator' },
+                { role: 'services', label: t("menu.services") },
+                { type: 'separator' },
+                { role: 'hide', label: t("menu.hide") },
+                { role: 'hideOthers', label: t("menu.hideOthers") },
+                { role: 'unhide', label: t("menu.unhide") },
+                { type: 'separator' },
+                { role: 'quit', label: t("menu.quit") }
+            ]
+        }] : [{
+            role: 'fileMenu',
+            label: t("menu.file"),
+            submenu: [
+                changeBufferMenuItem(),
+                {
+                    label: t("menu.settings"),
+                    click: (menuItem, window, event) => {
+                        window?.webContents.send(OPEN_SETTINGS_EVENT)
+                    },
+                },
+                {
+                    label: t("menu.about"),
+                    click: (menuItem, window, event) => {
+                        // open about window
+                        openAboutWindow()
+                    },
+                },
+            ],
+        }]),
+        /*{
+            label: 'File',
+            submenu: [
+                isMac ? { role: 'close' } : { role: 'quit' }
+            ]
+        },*/
+        // { role: 'editMenu' }
+        {
+            label: t("menu.edit"),
+            submenu: [
+                undoMenuItem(),
+                redoMenuItem(),
+                { type: 'separator' },
+                deleteBlockMenuItem(),
+                moveBlockMenuItem(),
+                { type: 'separator' },
+                { role: 'cut', label: t("menu.cut") },
+                { role: 'copy', label: t("menu.copy") },
+                { role: 'paste', label: t("menu.paste") },
+                ...(isMac ? [
+                    { role: 'pasteAndMatchStyle', label: t("menu.pasteAndMatchStyle") },
+                    { role: 'delete', label: t("menu.delete") },
+                    selectAllMenuItem(),
+                    { type: 'separator' },
+                    {
+                        label: t("menu.speech"),
+                        submenu: [
+                            { role: 'startSpeaking', label: t("menu.startSpeaking") },
+                            { role: 'stopSpeaking', label: t("menu.stopSpeaking") }
+                        ]
+                    }
+                ] : [
+                    { role: 'delete', label: t("menu.delete") },
+                    { type: 'separator' },
+                    selectAllMenuItem(),
+                ])
+            ]
+        },
+        // { role: 'viewMenu' }
+        {
+            label: t("menu.view"),
+            submenu: [
+                { role: 'reload', label: t("menu.reload") },
+                { role: 'forceReload', label: t("menu.forceReload") },
+                { role: 'toggleDevTools', label: t("menu.toggleDevTools") },
+                { type: 'separator' },
+                { role: 'resetZoom', label: t("menu.resetZoom") },
+                {
+                    accelerator: 'CommandOrControl+=',
+                    role: "zoomIn",
+                    label: t("menu.zoomIn"),
+                    visible: false
+                },
+                {
+                    accelerator: 'CmdOrCtrl+Plus',
+                    role: "zoomIn",
+                    label: t("menu.zoomIn"),
+                    visible: true
+                },
+                { role: 'zoomOut', label: t("menu.zoomOut") },
+                { type: 'separator' },
+                { role: 'togglefullscreen', label: t("menu.togglefullscreen") }
+            ]
+        },
+        // { role: 'windowMenu' }
+        {
+            label: t("menu.window"),
+            submenu: [
+                { role: 'minimize', label: t("menu.minimize") },
+                { role: 'zoom', label: t("menu.zoom") },
+                ...(isMac ? [
+                    { type: 'separator' },
+                    { role: 'front', label: t("menu.front") },
+                    { type: 'separator' },
+                    { role: 'window', label: t("menu.window") }
+                ] : [
+                    { role: 'close', label: t("menu.close") }
+                ])
+            ]
+        },
+        {
+            role: 'help',
+            label: t("menu.help"),
+            submenu: [
+                {
+                    label: t("menu.documentation"),
+                    click: async () => {
+                        const { shell } = require('electron')
+                        await shell.openExternal('https://heynote.com/docs/')
+                    }
+                },
+                {
+                    label: t("menu.website"),
+                    click: async () => {
+                        const { shell } = require('electron')
+                        await shell.openExternal('https://heynote.com')
+                    }
+                }
+            ]
+        }
+    ]
+}
+
+// Build the application menu using the current locale.
+export function buildMenu() {
+    return Menu.buildFromTemplate(buildTemplate())
+}
 
 
 export function getTrayMenu(win, showWindow) {
     return Menu.buildFromTemplate([
         {
-            label: 'Open Heynote',
+            label: t("menu.openHeynote"),
             click: () => {
                 showWindow()
             },
         },
         { type: 'separator' },
-        ...template,
+        ...buildTemplate(),
         { type: 'separator' },
         {
-            label: 'Quit',
+            label: t("menu.quit"),
             click: () => {
                 quit()
             },
@@ -237,17 +259,17 @@ export function getTrayMenu(win, showWindow) {
 
 export function getEditorContextMenu(win) {
     return Menu.buildFromTemplate([
-        undoMenuItem,
-        redoMenuItem,
+        undoMenuItem(),
+        redoMenuItem(),
         {type: 'separator'},
-        {role: 'cut'},
-        {role: 'copy'},
-        {role: 'paste'},
+        {role: 'cut', label: t("menu.cut")},
+        {role: 'copy', label: t("menu.copy")},
+        {role: 'paste', label: t("menu.paste")},
         {type: 'separator'},
-        selectAllMenuItem,
+        selectAllMenuItem(),
         {type: 'separator'},
-        deleteBlockMenuItem,
-        moveBlockMenuItem,
+        deleteBlockMenuItem(),
+        moveBlockMenuItem(),
     ])
 }
 
@@ -258,7 +280,7 @@ export function getTabContextMenu(win, tabPath) {
     
     if (isScratchFile) {
         menuItems.push({
-            label: 'Archive...',
+            label: t("menu.archive"),
             click: () => {
                 win?.webContents.send('tab:archiveScratch')
             },
@@ -266,13 +288,13 @@ export function getTabContextMenu(win, tabPath) {
     } else {
         menuItems.push(
             {
-                label: 'Edit Buffer…',
+                label: t("menu.editBuffer"),
                 click: () => {
                     win?.webContents.send('tab:editBuffer', tabPath)
                 },
             },
             {
-                label: 'Delete Buffer',
+                label: t("menu.deleteBuffer"),
                 click: () => {
                     win?.webContents.send('tab:deleteBuffer', tabPath)
                 },
@@ -282,20 +304,20 @@ export function getTabContextMenu(win, tabPath) {
 
     menuItems.push(
         {
-            label: 'Open Buffer…',
+            label: t("menu.openBuffer"),
             click: () => {
                 win?.webContents.send('tab:openNew')
             },
         },
         {
-            label: 'New Buffer…',
+            label: t("menu.newBuffer"),
             click: () => {
                 win?.webContents.send('tab:openNew', getParentDirectory(tabPath))
             },
         },
         {type: 'separator'},
         {
-            label: 'Close Tab',
+            label: t("menu.closeTab"),
             click: () => {
                 win?.webContents.send('tab:close', tabPath)
             },
@@ -312,7 +334,7 @@ export function getBufferTreeContextMenu(win, bufferPath) {
 
     if (isScratchFile) {
         menuItems.push({
-            label: 'Archive...',
+            label: t("menu.archive"),
             click: () => {
                 win?.webContents.send('tab:archiveScratch')
             },
@@ -320,13 +342,13 @@ export function getBufferTreeContextMenu(win, bufferPath) {
     } else {
         menuItems.push(
             {
-                label: 'Edit Buffer…',
+                label: t("menu.editBuffer"),
                 click: () => {
                     win?.webContents.send('tab:editBuffer', bufferPath)
                 },
             },
             {
-                label: 'Delete Buffer',
+                label: t("menu.deleteBuffer"),
                 click: () => {
                     win?.webContents.send('tab:deleteBuffer', bufferPath)
                 },
@@ -337,13 +359,13 @@ export function getBufferTreeContextMenu(win, bufferPath) {
     menuItems.push(
         { type: 'separator' },
         {
-            label: 'New Buffer…',
+            label: t("menu.newBuffer"),
             click: () => {
                 win?.webContents.send('tab:openNew', parentDirectory)
             },
         },
         {
-            label: 'New Folder…',
+            label: t("menu.newFolder"),
             click: () => {
                 win?.webContents.send('bufferTree:createFolder', parentDirectory)
             },
@@ -356,19 +378,19 @@ export function getBufferTreeContextMenu(win, bufferPath) {
 export function getBufferTreeDirectoryContextMenu(win, directoryPath, isEmptyDirectory) {
     return Menu.buildFromTemplate([
         {
-            label: 'New Buffer…',
+            label: t("menu.newBuffer"),
             click: () => {
                 win?.webContents.send('tab:openNew', directoryPath || "")
             },
         },
         {
-            label: 'New Folder…',
+            label: t("menu.newFolder"),
             click: () => {
                 win?.webContents.send('bufferTree:createFolder', directoryPath || "")
             },
         },
         {
-            label: 'Delete Folder',
+            label: t("menu.deleteFolder"),
             enabled: isEmptyDirectory,
             click: () => {
                 win?.webContents.send('bufferTree:deleteDirectory', directoryPath)
@@ -380,13 +402,13 @@ export function getBufferTreeDirectoryContextMenu(win, directoryPath, isEmptyDir
 export function getBufferTreeBackgroundContextMenu(win) {
     return Menu.buildFromTemplate([
         {
-            label: "New Buffer…",
+            label: t("menu.newBuffer"),
             click: () => {
                 win?.webContents.send("tab:openNew", "")
             },
         },
         {
-            label: "New Folder…",
+            label: t("menu.newFolder"),
             click: () => {
                 win?.webContents.send("bufferTree:createFolder", "")
             },

@@ -3,6 +3,7 @@ import { defineStore } from "pinia"
 
 import { SETTINGS_CHANGE_EVENT } from "@/src/common/constants"
 import { getCommandKeyBindings } from "@/src/editor/keymap"
+import { resolveLocale, setLocale } from "@/src/i18n"
 
 export const useSettingsStore = defineStore("settings", {
     state: () => {
@@ -28,6 +29,8 @@ export const useSettingsStore = defineStore("settings", {
             this.settings = settings
             this.spellcheckEnabled = settings.spellcheckEnabled === true
             this.alwaysOnTop = settings.alwaysOnTop
+            const systemLocale = typeof navigator !== "undefined" ? navigator.language : undefined
+            setLocale(resolveLocale(settings.locale, systemLocale))
         },
 
         updateSettings(settings) {

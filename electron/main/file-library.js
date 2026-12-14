@@ -12,6 +12,7 @@ import { NoteFormat } from "../../src/common/note-format"
 import { isDev } from '../detect-platform';
 import { initialContent, initialDevContent } from '../initial-content'
 import { getImgReferences } from "./ripgrep.js"
+import { t } from "./i18n"
 
 export const NOTES_DIR_NAME = isDev ? "notes-dev" : "notes"
 
@@ -433,7 +434,7 @@ export function setupFileLibraryEventHandlers() {
 
     ipcMain.handle("library:selectLocation", async () => {
         let result = await dialog.showOpenDialog({
-            title: "Select directory to store buffer",
+            title: t("dialog.selectBufferDirectory"),
             properties: [
                 "openDirectory",
                 "createDirectory",

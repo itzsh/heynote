@@ -6,6 +6,7 @@ import { useSettingsStore } from './settings-store'
 import { useErrorStore } from './error-store'
 import { useHeynoteStore } from './heynote-store'
 import { HeynoteEditor } from '../editor/editor'
+import { t } from '../i18n'
 
 // keep max 5 editor instances that are stale in memory
 const NUM_EDITOR_INSTANCES = 5
@@ -52,7 +53,7 @@ export const useEditorCacheStore = defineStore("editorCache", {
                     focus: options.focus !== false,
                 })
             } catch (e) {
-                errorStore.addError("Error! " + e.message)
+                errorStore.addError(t("error.generic", {message: e.message}))
                 throw e
             }
 

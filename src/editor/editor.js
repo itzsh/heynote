@@ -18,6 +18,7 @@ import { changeCurrentBlockLanguage, triggerCurrenciesLoaded, deleteBlock, selec
 import { formatBlockContent } from "./block/format-code.js"
 import { getKeymapExtensions } from "./keymap.js"
 import { heynoteCopyCut } from "./clipboard/copy-paste.js"
+import { t } from "../i18n"
 import { heynoteDropPaste } from "./clipboard/drag-drop.js"
 import { languageDetection } from "./language-detection/autodetect.js"
 import { autoSaveContent } from "./save.js"
@@ -229,8 +230,8 @@ export class HeynoteEditor {
             this.setReadOnly(false)
         } catch (e) {
             this.setReadOnly(true)
-            this.errorStore.addError(`Failed to load note: ${e.message}`)
-            throw new Error(`Failed to load note: ${e.message}`)
+            this.errorStore.addError(t("error.failedLoadNote", {message: e.message}))
+            throw new Error(t("error.failedLoadNote", {message: e.message}))
         }
         this.name = this.note.metadata?.name || this.path
         

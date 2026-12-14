@@ -28,13 +28,13 @@
             title() {
                 switch (this.type) {
                     case "block":
-                        return "Within Current Block";
+                        return this.$t("inputToggle.withinCurrentBlock");
                     case "case-sensitive":
-                        return "Case Sensitive";
+                        return this.$t("inputToggle.caseSensitive");
                     case "whole-words":
-                        return "Match Whole Words";
+                        return this.$t("inputToggle.wholeWords");
                     case "regex":
-                        return "Use Regular Expression";
+                        return this.$t("inputToggle.regex");
                     default:
                         return "";
                 }

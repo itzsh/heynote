@@ -636,14 +636,14 @@
                             :class="{ active: !isDrawingMode }"
                             :disabled="isLoading"
                             @click="setDrawingMode(false)"
-                            title="Select"
+                            :title="$t('draw.select')"
                         ></button>
                         <button
                             class="mode draw-mode"
                             :class="{ active: isDrawingMode }"
                             :disabled="isLoading"
                             @click="setDrawingMode(true)"
-                            title="Paint Brush"
+                            :title="$t('draw.paintBrush')"
                         ></button>
                     </div>
                     <div class="button-group">
@@ -661,9 +661,9 @@
                             :class="{ active: isShadowEnabled }"
                             :disabled="isLoading"
                             @click="toggleBrushShadow"
-                            title="Drop Shadow"
+                            :title="$t('draw.dropShadow')"
                         ></button>
-                        <div class="brush-dropdown" ref="brushMenu" title="Brush Size">
+                        <div class="brush-dropdown" ref="brushMenu" :title="$t('draw.brushSize')">
                             <button
                                 class="brush-toggle"
                                 :disabled="isLoading"
@@ -692,14 +692,14 @@
                 </div>
                 <div class="header-tools">
                     <div class="history-controls">
-                        <button class="history undo" @click="undo" :disabled="historyIndex <= 0 || isLoading" title="Undo"></button>
-                        <button class="history redo" @click="redo" :disabled="historyIndex >= history.length - 1 || isLoading" title="Redo"></button>
+                        <button class="history undo" @click="undo" :disabled="historyIndex <= 0 || isLoading" :title="$t('draw.undo')"></button>
+                        <button class="history redo" @click="redo" :disabled="historyIndex >= history.length - 1 || isLoading" :title="$t('draw.redo')"></button>
                     </div>
                     <div class="zoom-controls">
                         <button class="zoom zoom-out" @click="zoomOut" :disabled="isLoading"></button>
                         <div class="zoom-value">{{ Math.round(baseScale * zoom * 100) }}%</div>
                         <button class="zoom zoom-in" @click="zoomIn" :disabled="isLoading"></button>
-                        <button class="zoom reset" @click="resetZoom" :disabled="isLoading" title="Reset Zoom"></button>
+                        <button class="zoom reset" @click="resetZoom" :disabled="isLoading" :title="$t('draw.resetZoom')"></button>
                     </div>
                 </div>
             </div>
@@ -712,11 +712,11 @@
                 >
                     <canvas ref="canvas"></canvas>
                 </div>
-                <div v-if="loadError" class="error">Failed to load image.</div>
+                <div v-if="loadError" class="error">{{ $t("draw.failedLoad") }}</div>
             </div>
             <div class="bottom-bar" ref="bottomBar">
-                <button @click="$emit('close')" class="close">Cancel</button>
-                <button @click="saveImage" class="save" :disabled="isLoading">Save</button>
+                <button @click="$emit('close')" class="close">{{ $t("common.cancel") }}</button>
+                <button @click="saveImage" class="save" :disabled="isLoading">{{ $t("common.save") }}</button>
             </div>
         </div>
         <div class="shader"></div>

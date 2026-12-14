@@ -4,6 +4,7 @@ import { app, BrowserWindow, nativeTheme } from 'electron'
 import { win } from "./index"
 import CONFIG from "../config"
 import { getVersionString } from './version'
+import { t } from "./i18n"
 
 let aboutWindow = null;
 
@@ -20,7 +21,7 @@ export function openAboutWindow() {
             fullscreenable: false,
             autoHideMenuBar: true,
             //backgroundColor: nativeTheme.shouldUseDarkColors ? '#262B37' : '#FFFFFF',
-            title: "About Heynote",
+            title: t("about.windowTitle"),
             show: false,
             webPreferences: {
                 preload: join(__dirname, '../preload/about-preload.js'),
@@ -40,6 +41,11 @@ export function openAboutWindow() {
         aboutWindow.webContents.on("did-finish-load", () => {
             aboutWindow.webContents.send("init", {
                 "version": versionString,
+                "windowTitle": t("about.windowTitle"),
+                "versionLabel": t("about.version"),
+                "currencyLabel": t("about.currencyUpdated"),
+                "openSourceLabel": t("about.openSource"),
+                "openSourceExtraLabel": t("about.openSourceExtra"),
             });
             aboutWindow.show()
         })

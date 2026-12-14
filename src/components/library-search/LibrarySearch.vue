@@ -224,7 +224,7 @@
                     type="text"
                     v-model="query"
                     ref="input"
-                    placeholder="Find…"
+                    :placeholder="$t('search.find')"
                     class="search-query"
                     main-field
                     @keydown="onInputKeyDown"
@@ -249,7 +249,7 @@
                 {{ error }}
             </div>
             <div v-if="hasSearchQuery" class="result-summary">
-                <b>{{ resultCount }}</b> results in <b>{{ bufferCount }}</b> buffers
+                {{ $t("search.results", {count: resultCount, buffers: bufferCount}) }}
             </div>
         </header>
         <div

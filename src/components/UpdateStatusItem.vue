@@ -85,11 +85,11 @@
         computed: {
             statusText() {
                 if (this.downloading) {
-                    return "Downloading update… " + this.updateProgress.percent.toFixed(0) + "%"
+                    return this.$t("update.downloading", {percent: this.updateProgress.percent.toFixed(0)})
                 } else if (this.updateDownloaded) {
-                    return "Update & Restart"
+                    return this.$t("update.updateRestart")
                 } else if (this.updateAvailable) {
-                    return "New version available!"
+                    return this.$t("update.newVersion")
                 } else {
                     return ""
                 }
@@ -99,11 +99,11 @@
                 if (this.downloading) {
                     return ""
                 } else if (this.updateDownloaded) {
-                    return "Click to restart and update Heynote"
+                    return this.$t("update.clickRestart")
                 } else if (this.updateAvailable) {
-                    return "Update to version " + this.version + " (current version: " + this.currentVersion + ")"
+                    return this.$t("update.updateToVersion", {version: this.version, current: this.currentVersion})
                 } else {
-                    return "Check for updates"
+                    return this.$t("update.checkForUpdates")
                 }
             },
 

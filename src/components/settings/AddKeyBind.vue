@@ -22,7 +22,7 @@
             commands() {
                 
                 return Object.entries(HEYNOTE_COMMANDS).map(([key, cmd]) => {
-                    const description = cmd.category + ": " + cmd.description
+                    const description = this.$tc(cmd.category, cmd.description)
                     return {
                         name: key,
                         category: cmd.category,
@@ -86,10 +86,10 @@
     <div class="container add-key-binding-dialog">
         <div class="dialog">
             <div class="dialog-content">
-                <h3>Add key binding</h3>
+                <h3>{{ $t("settings.keybindings.addTitle") }}</h3>
                 <div class="form">
                     <div class="field">
-                        <label>Key</label>
+                        <label>{{ $t("settings.keybindings.key") }}</label>
                         <RecordKeyInput 
                             v-model="key" 
                             @enter="focusCommandSelector"
@@ -98,7 +98,7 @@
                         />
                     </div>
                     <div class="field command-field">
-                        <label>Command</label>
+                        <label>{{ $t("settings.keybindings.command") }}</label>
                         <AutoComplete
                             dropdown
                             forceSelection
@@ -109,7 +109,7 @@
                             :delay="0"
                             @complete="onCommandSearch"
                             ref="autocomplete"
-                            emptySearchMessage="No commands found"
+                            :emptySearchMessage="$t('settings.keybindings.noCommands')"
                             class="command-autocomplete"
                         >
                             <template #option="slotProps">
@@ -125,11 +125,11 @@
                 <button 
                     @click="onSave"
                     class="save"
-                >Save</button>
+                >{{ $t("common.save") }}</button>
                 <button 
                     @click="$emit('close')"
                     class="cancel"
-                 >Cancel</button>
+                 >{{ $t("common.cancel") }}</button>
             </div>
         </div>
     </div>

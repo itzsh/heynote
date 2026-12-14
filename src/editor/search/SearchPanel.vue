@@ -208,7 +208,7 @@
                         v-model="queryStr"
                         ref="input"
                         @keydown="onQueryKeyDown"
-                        placeholder="Find…"
+                        :placeholder="$t('search.find')"
                         class="search-query"
                         main-field
                     />
@@ -238,35 +238,35 @@
                 <button
                     @click="findPrevious"
                     class="button find-previous"
-                    title="Previous Match (Shift+Enter)"
+                    :title="$t('search.previousMatch')"
                 ></button>
                 <button
                     @click="findNext"
                     class="button find-next"
-                    title="Next Match (Enter)"
+                    :title="$t('search.nextMatch')"
                 ></button>
                 <button
                     @click="onClose"
                     class="button close"
-                    title="Close Search (Esc)"
+                    :title="$t('search.closeSearch')"
                 ></button>
             </div>
             <div class="replace" v-show="replaceVisible">
                 <input 
                     type="text" 
-                    placeholder="Replace…" 
+                    :placeholder="$t('search.replace')"
                     v-model="replaceStr"
                     @keydown="onReplaceKeyDown"
                 >
                 <button
                     @click="replace"
                     class="button replace"
-                    title="Replace Match (Enter)"
+                    :title="$t('search.replaceMatch')"
                 ></button>
                 <button
                     @click="replaceAll"
                     class="button replace-all"
-                    :title="'Replace All Matches (' + ctrlCmdCharacter + '+Enter)'"
+                    :title="$t('search.replaceAll', {key: ctrlCmdCharacter})"
                 ></button>
             </div>
         </div>

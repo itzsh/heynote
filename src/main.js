@@ -6,6 +6,7 @@ import { createPinia } from 'pinia'
 import PrimeVue from 'primevue/config';
 
 import App from './components/App.vue'
+import { initLocale, t, tc } from './i18n'
 import { DEFAULT_LEFT_PANEL_WIDTH } from './common/constants.js'
 import { loadCurrencies } from './currency'
 import { useErrorStore } from './stores/error-store'
@@ -17,6 +18,10 @@ document.documentElement.style.setProperty("--left-panel-width", `${DEFAULT_LEFT
 
 const pinia = createPinia()
 const app = createApp(App)
+
+initLocale(window.heynote.settings, navigator.language)
+app.config.globalProperties.$t = t
+app.config.globalProperties.$tc = tc
 
 app.use(pinia)
 app.use(PrimeVue)

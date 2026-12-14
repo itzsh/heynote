@@ -7,6 +7,7 @@ import {
     LIBRARY_SEARCH_START,
 } from "@/src/common/constants"
 import { isLibrarySearchQueryLongEnough } from "@/src/common/library-search-query.js"
+import { t } from "@/src/i18n"
 
 const defaultLibrarySearchSettings = {
     caseSensitive: false,
@@ -55,7 +56,7 @@ export const useSearchStore = defineStore("search", {
                 this.finishSearch(payload.searchId, { cancelled: payload.cancelled })
             })
             window.heynote.mainProcess.on(LIBRARY_SEARCH_ERROR, (event, payload) => {
-                this.finishSearch(payload.searchId, { error: payload.message || "Search failed" })
+                this.finishSearch(payload.searchId, { error: payload.message || t("error.searchFailed") })
             })
         },
 
@@ -175,7 +176,7 @@ export const useSearchStore = defineStore("search", {
                     regexp: this.regexp,
                 })
             } catch (error) {
-                this.finishSearch(searchId, { error: error.message || "Search failed" })
+                this.finishSearch(searchId, { error: error.message || t("error.searchFailed") })
             }
         },
 

@@ -86,7 +86,7 @@
                 if (!this.currentCreatedTime) {
                     return null
                 }
-                return "Block created " +  formatFullDate(this.currentCreatedTime, this.systemLocale)
+                return this.$t("status.blockCreated", {date: formatFullDate(this.currentCreatedTime, this.systemLocale)})
             },
         },
 
@@ -96,7 +96,8 @@
                 window.heynote.mainProcess.invoke('showSpellcheckingContextMenu')
             },
 
-            getTooltip(text, command) {
+            getTooltip(key, command) {
+                const text = this.$t(key)
                 const bindings = this.commandKeyBindingsMap[command]
                 return bindings.length === 0 ? text : `${text} (${bindings[0]})`
             }
@@ -109,15 +110,15 @@
         <div 
             @click.stop="$emit('toggleLeftPanel')"
             class="status-block sidebar clickable"
-            :title="getTooltip('Toggle Sidebar', 'toggleLeftPanel')"
+            :title="getTooltip('status.toggleSidebar', 'toggleLeftPanel')"
         >
             <span class="icon icon-format"></span>
         </div>
         <div class="status-block line-number">
-            Ln <span class="num">{{ currentCursorLine?.line }}</span>
-            Col <span class="num">{{ currentCursorLine?.col }}</span>
+            {{ $t("status.line") }} <span class="num">{{ currentCursorLine?.line }}</span>
+            {{ $t("status.col") }} <span class="num">{{ currentCursorLine?.col }}</span>
             <template v-if="currentSelectionSize > 0">
-                Sel <span class="num">{{ currentSelectionSize }}</span>
+                {{ $t("status.sel") }} <span class="num">{{ currentSelectionSize }}</span>
             </template>
         </div>
         <div 
@@ -130,23 +131,23 @@
         <div 
             @click.stop="$emit('openBufferSelector')"
             class="status-block note clickable"
-            :title="getTooltip('Change Buffer', 'openBufferSelector')"
+            :title="getTooltip('status.changeBuffer', 'openBufferSelector')"
         >
             {{ currentBufferName }} 
         </div>
         <div 
             @click.stop="$emit('openLanguageSelector')"
             class="status-block lang clickable"
-            :title="getTooltip('Change language for current block', 'openLanguageSelector')"
+            :title="getTooltip('status.changeLanguage', 'openLanguageSelector')"
         >
             {{ languageName }} 
-            <span v-if="currentLanguageAuto" class="auto">(auto)</span>
+            <span v-if="currentLanguageAuto" class="auto">{{ $t("status.auto") }}</span>
         </div>
         <div 
             v-if="supportsFormat"
             @click.stop="$emit('formatCurrentBlock')"
             class="status-block format clickable"
-            :title="getTooltip('Format Block Content', 'formatBlockContent')"
+            :title="getTooltip('status.formatBlock', 'formatBlockContent')"
         >
             <span class="icon icon-format"></span>
         </div>
@@ -155,7 +156,7 @@
             @mousedown.prevent
             @contextmenu="onSpellcheckingContextMenu"
             :class="'status-block spellcheck clickable' + (this.spellcheckEnabled ? ' spellcheck-enabled' : '')"
-            :title="getTooltip('Spellchecking', 'toggleSpellcheck')"
+            :title="getTooltip('status.spellchecking', 'toggleSpellcheck')"
         >
             <span class="icon icon-format"></span>
         </div>
@@ -165,7 +166,7 @@
             @click.stop="$emit('toggleAlwaysOnTop')"
             @mousedown.prevent
             class="status-block pin clickable"
-            :title="getTooltip('Pin', 'toggleAlwaysOnTop')"
+            :title="getTooltip('status.pin', 'toggleAlwaysOnTop')"
         >
             <span class="icon icon-format" :class="{'pinned': alwaysOnTop}"></span>
         </div>
@@ -178,7 +179,7 @@
         <div 
             @click.stop="$emit('openSettings')"
             class="status-block settings clickable"
-            title="Settings"
+            :title="$t('status.settings')"
         >
             <span class="icon icon-format"></span>
         </div>

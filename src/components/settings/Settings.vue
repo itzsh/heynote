@@ -5,6 +5,7 @@
     import { useHeynoteStore } from "@/src/stores/heynote-store"
 
     import { LANGUAGES } from '../../editor/languages.js'
+    import { SUPPORTED_LOCALES } from '../../i18n'
     import KeyboardHotkey from "./KeyboardHotkey.vue"
     import TabListItem from "./TabListItem.vue"
     import TabContent from "./TabContent.vue"
@@ -35,6 +36,8 @@
                     { name: "Default", value: "default" },
                     { name: "Emacs", value: "emacs" },
                 ],
+                locale: this.initialSettings.locale || "system",
+                supportedLocales: SUPPORTED_LOCALES,
                 keymap: this.initialSettings.keymap,
                 keyBindings: this.initialSettings.keyBindings || [],
                 metaKey: this.initialSettings.emacsMetaKey,
@@ -67,7 +70,7 @@
                 languageOptions: LANGUAGES.map(l => {
                     return {
                         "value": l.token, 
-                        "name": l.token == "text" ? l.name + " (default)" : l.name,
+                        "name": l.token == "text" ? l.name + this.$t("common.defaultSuffix") : l.name,
                     }
                 }).sort((a, b) => {
                     return a.name.localeCompare(b.name)
@@ -78,7 +81,7 @@
                 activeTab: "general",
                 isWebApp: window.heynote.platform.isWebApp,
                 customBufferLocation: !!this.initialSettings.bufferPath,
-                systemFonts: [[defaultFontFamily, defaultFontFamily + " (default)"]],
+                systemFonts: [[defaultFontFamily, defaultFontFamily + this.$t("common.defaultSuffix")]],
                 defaultFontSize: defaultFontSize,
                 appVersion: "",
                 theme: this.themeSetting,
@@ -96,7 +99,7 @@
             if (window.queryLocalFonts !== undefined) {
                 let localFonts = [... new Set((await window.queryLocalFonts()).map(f => f.family))].filter(f => f !== "Hack")
                 localFonts = [...new Set(localFonts)].map(f => [f, f])
-                this.systemFonts = [[defaultFontFamily, defaultFontFamily + " (default)"], ...localFonts]
+                this.systemFonts = [[defaultFontFamily, defaultFontFamily + this.$t("common.defaultSuffix")], ...localFonts]
             }
         },
         beforeUnmount() {
@@ -125,6 +128,7 @@
                     this.heynoteStore.setLeftPanelVisible(this.showLeftPanel, false)
                 }
                 this.settingsStore.updateSettings({
+                    locale: this.locale,
                     showLineNumberGutter: this.showLineNumberGutter,
                     showFoldGutter: this.showFoldGutter,
                     showWhitespace: this.showWhitespace,
@@ -186,34 +190,34 @@
         <div class="dialog">
             <div class="dialog-content">
                 <nav class="sidebar">
-                    <h1>Settings</h1>
+                    <h1>{{ $t("settings.title") }}</h1>
                     <ul>
                         <TabListItem 
-                            name="General" 
+                            :name="$t('settings.tabs.general')"
                             tab="general" 
                             :activeTab="activeTab" 
                             @click="activeTab = 'general'"
                         />
                         <TabListItem 
-                            name="Editing" 
+                            :name="$t('settings.tabs.editing')"
                             tab="editing"
                             :activeTab="activeTab" 
                             @click="activeTab = 'editing'"
                         />
                         <TabListItem 
-                            name="Appearance" 
+                            :name="$t('settings.tabs.appearance')"
                             tab="appearance"
                             :activeTab="activeTab" 
                             @click="activeTab = 'appearance'"
                         />
                         <TabListItem 
-                            name="Key Bindings" 
+                            :name="$t('settings.tabs.keyBindings')"
                             tab="keyboard-bindings" 
                             :activeTab="activeTab" 
                             @click="activeTab = 'keyboard-bindings'"
                         />
                         <TabListItem 
-                            :name="isWebApp ? 'Version' : 'Updates'" 
+                            :name="isWebApp ? $t('settings.tabs.version') : $t('settings.tabs.updates')"
                             tab="updates" 
                             :activeTab="activeTab" 
                             @click="activeTab = 'updates'"
@@ -222,16 +226,32 @@
                 </nav>
                 <div class="settings-content">
                     <TabContent tab="general" :activeTab="activeTab">
+                        <div class="row">
+                            <div class="entry">
+                                <h2>{{ $t("settings.general.language") }}</h2>
+                                <select v-model="locale" @change="updateSettings" class="locale">
+                                    <option value="system" :selected="locale === 'system'">
+                                        {{ $t("settings.general.languageSystem") }}
+                                    </option>
+                                    <option
+                                        v-for="loc in supportedLocales"
+                                        :key="loc.value"
+                                        :value="loc.value"
+                                        :selected="locale === loc.value"
+                                    >{{ loc.label }}</option>
+                                </select>
+                            </div>
+                        </div>
                         <div class="row" v-if="!isWebApp">
                             <div class="entry">
-                                <h2>Global Keyboard Shortcut</h2>
+                                <h2>{{ $t("settings.general.globalShortcut") }}</h2>
                                 <label class="keyboard-shortcut-label">
                                     <input 
                                         type="checkbox" 
                                         v-model="enableGlobalHotkey" 
                                         @change="updateSettings"
                                     />
-                                    Enable Global Hotkey
+                                    {{ $t("settings.general.enableGlobalHotkey") }}
                                 </label>
                                 
                                 <KeyboardHotkey 
@@ -243,14 +263,14 @@
                         </div>
                         <div class="row" v-if="!isWebApp">
                             <div class="entry">
-                                <h2>Window / Application</h2>
+                                <h2>{{ $t("settings.general.windowApplication") }}</h2>
                                 <label v-if="isMac">
                                     <input
                                         type="checkbox"
                                         v-model="showInDock"
                                         @change="updateSettings"
                                     />
-                                    Show in dock
+                                    {{ $t("settings.general.showInDock") }}
                                 </label>
                                 <label>
                                     <input
@@ -260,10 +280,10 @@
                                         @change="updateSettings"
                                     />
                                     <template v-if="isMac">
-                                        Show in menu bar
+                                        {{ $t("settings.general.showInMenuBar") }}
                                     </template>
                                     <template v-else>
-                                        Show in system tray
+                                        {{ $t("settings.general.showInTray") }}
                                     </template>
                                 </label>
                                 <label>
@@ -272,7 +292,7 @@
                                         v-model="alwaysOnTop"
                                         @change="updateSettings"
                                     />
-                                    Always on top
+                                    {{ $t("settings.general.alwaysOnTop") }}
                                 </label>
                                 <label v-if="!isLinux">
                                     <input
@@ -280,7 +300,7 @@
                                         v-model="openAtLogin"
                                         @change="updateSettings"
                                     />
-                                    Launch at login
+                                    {{ $t("settings.general.launchAtLogin") }}
                                 </label>
                                 <label>
                                     <input
@@ -288,26 +308,26 @@
                                         v-model="startHidden"
                                         @change="updateSettings"
                                     />
-                                    Start hidden
+                                    {{ $t("settings.general.startHidden") }}
                                 </label>
                             </div>
                         </div>
                         <div class="row" v-if="!isWebApp">
                             <div class="entry buffer-location">
-                                <h2>Buffer Files Path</h2>
+                                <h2>{{ $t("settings.general.bufferFilesPath") }}</h2>
                                 <label class="keyboard-shortcut-label">
                                     <input 
                                         type="checkbox" 
                                         v-model="customBufferLocation" 
                                         @change="onCustomBufferLocationChange"
                                     />
-                                    Use custom location for the buffer files
+                                    {{ $t("settings.general.useCustomLocation") }}
                                 </label>
                                 <div class="file-path">
                                     <button
                                         :disabled="!customBufferLocation"
                                         @click="selectBufferLocation"
-                                    >Select Directory</button>
+                                    >{{ $t("settings.general.selectDirectory") }}</button>
                                     <span class="path" v-show="customBufferLocation && bufferPath">{{ bufferPath }}</span>
                                 </div>
                             </div>
@@ -317,40 +337,40 @@
                     <TabContent tab="editing" :activeTab="activeTab">
                         <div class="row">
                             <div class="entry">
-                                <h2>Input settings</h2>
+                                <h2>{{ $t("settings.editing.inputSettings") }}</h2>
                                 <label>
                                     <input 
                                         type="checkbox"
                                         v-model="bracketClosing"
                                         @change="updateSettings"
                                     />
-                                    Auto-close brackets and quotation marks
+                                    {{ $t("settings.editing.autoCloseBrackets") }}
                                 </label>
                             </div>  
                         </div>
                         <div class="row">
                             <div class="entry">
-                                <h2>Tab Size</h2>
+                                <h2>{{ $t("settings.editing.tabSize") }}</h2>
                                 <select v-model="tabSize" @change="updateSettings" class="tab-size">
                                     <option
                                         v-for="size in [1, 2, 3, 4, 5, 6, 7, 8]"
                                         :key="size"
                                         :selected="tabSize === size"
                                         :value="size"
-                                    >{{ size }} {{ size === 1 ? 'space' : 'spaces' }}</option>
+                                    >{{ $t(size === 1 ? 'settings.editing.spaceSingular' : 'settings.editing.spacePlural', {count: size}) }}</option>
                                 </select>
                             </div>
                             <div class="entry">
-                                <h2>Indent Using</h2>
+                                <h2>{{ $t("settings.editing.indentUsing") }}</h2>
                                 <select v-model="indentType" @change="updateSettings" class="indent-type">
-                                    <option value="space" :selected="indentType === 'space'">Spaces</option>
-                                    <option value="tab" :selected="indentType === 'tab'">Tabs</option>
+                                    <option value="space" :selected="indentType === 'space'">{{ $t("settings.editing.spaces") }}</option>
+                                    <option value="tab" :selected="indentType === 'tab'">{{ $t("settings.editing.tabs") }}</option>
                                 </select>
                             </div>
                         </div>
                         <div class="row">
                             <div class="entry">
-                                <h2>Default Block Language</h2>
+                                <h2>{{ $t("settings.editing.defaultBlockLanguage") }}</h2>
                                 <select v-model="defaultBlockLanguage" @change="updateSettings" class="block-language">
                                     <template v-for="lang in languageOptions" :key="lang.value">
                                         <option :selected="lang.value === defaultBlockLanguage" :value="lang.value">{{ lang.name }}</option>
@@ -363,7 +383,7 @@
                                         @change="updateSettings"
                                         class="language-auto-detect"
                                     />
-                                    Auto-detection (default: on)
+                                    {{ $t("settings.editing.autoDetection") }}
                                 </label>
                             </div>  
                         </div>
@@ -372,24 +392,24 @@
                     <TabContent tab="appearance" :activeTab="activeTab">
                         <div class="row">
                             <div class="entry">
-                                <h2>Color Theme</h2>
+                                <h2>{{ $t("settings.appearance.colorTheme") }}</h2>
                                 <select v-model="theme" @change="updateSettings" class="theme">
-                                    <option :selected="theme === 'system'" value="system">System</option>
-                                    <option :selected="theme === 'light'" value="light">Light</option>
-                                    <option :selected="theme === 'dark'" value="dark">Dark</option>
+                                    <option :selected="theme === 'system'" value="system">{{ $t("settings.appearance.system") }}</option>
+                                    <option :selected="theme === 'light'" value="light">{{ $t("settings.appearance.light") }}</option>
+                                    <option :selected="theme === 'dark'" value="dark">{{ $t("settings.appearance.dark") }}</option>
                                 </select>
                             </div>
                         </div>
                         <div class="row">
                             <div class="entry">
-                                <h2>Editor Display</h2>
+                                <h2>{{ $t("settings.appearance.editorDisplay") }}</h2>
                                 <label>
                                     <input 
                                         type="checkbox" 
                                         v-model="showLineNumberGutter" 
                                         @change="updateSettings"
                                     />
-                                    Show line numbers
+                                    {{ $t("settings.appearance.showLineNumbers") }}
                                 </label>
                                 
                                 <label>
@@ -398,7 +418,7 @@
                                         v-model="showFoldGutter" 
                                         @change="updateSettings"
                                     />
-                                    Show fold gutter
+                                    {{ $t("settings.appearance.showFoldGutter") }}
                                 </label>
 
                                 <label>
@@ -407,7 +427,7 @@
                                         v-model="showWhitespace" 
                                         @change="updateSettings"
                                     />
-                                    Show white-space
+                                    {{ $t("settings.appearance.showWhitespace") }}
                                 </label>
 
                                 <label>
@@ -416,13 +436,13 @@
                                         v-model="colorPreviewEnabled"
                                         @change="updateSettings"
                                     />
-                                    Show color previews (CSS, HTML, JavaScript, TypeScript, Vue, TSX)
+                                    {{ $t("settings.appearance.showColorPreviews") }}
                                 </label>
                             </div>
                         </div>
                         <div class="row font-settings">
                             <div class="entry">
-                                <h2>Font Family</h2>
+                                <h2>{{ $t("settings.appearance.fontFamily") }}</h2>
                                 <select v-model="fontFamily" @change="updateSettings" class="font-family">
                                     <option
                                         v-for="[font, label] in systemFonts"
@@ -432,42 +452,42 @@
                                 </select>
                             </div>
                             <div class="entry">
-                                <h2>Font Size</h2>
+                                <h2>{{ $t("settings.appearance.fontSize") }}</h2>
                                 <select v-model="fontSize" @change="updateSettings" class="font-size">
                                     <option
                                         v-for="size in [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]"
                                         :selected="size === fontSize"
                                         :value="size"
-                                    >{{ size }}px{{ size === defaultFontSize ? " (default)" : "" }}</option>
+                                    >{{ size }}px{{ size === defaultFontSize ? $t("common.defaultSuffix") : "" }}</option>
                                 </select>
                             </div>
                         </div>
                         <div class="row">
                             <div class="entry">
-                                <h2>Cursor Blink Rate</h2>
+                                <h2>{{ $t("settings.appearance.cursorBlinkRate") }}</h2>
                                 <select v-model.number="cursorBlinkRate" @change="updateSettings" class="cursor-blink-rate">
-                                    <option :value="0">Off</option>
-                                    <option :value="250">250 ms</option>
-                                    <option :value="500">500 ms</option>
-                                    <option :value="750">750 ms</option>
-                                    <option :value="1000">1000 ms (default)</option>
-                                    <option :value="1250">1250 ms</option>
-                                    <option :value="1500">1500 ms</option>
-                                    <option :value="2000">2000 ms</option>
+                                    <option :value="0">{{ $t("common.off") }}</option>
+                                    <option :value="250">{{ $t("settings.appearance.ms", {value: 250}) }}</option>
+                                    <option :value="500">{{ $t("settings.appearance.ms", {value: 500}) }}</option>
+                                    <option :value="750">{{ $t("settings.appearance.ms", {value: 750}) }}</option>
+                                    <option :value="1000">{{ $t("settings.appearance.msDefault", {value: 1000}) }}</option>
+                                    <option :value="1250">{{ $t("settings.appearance.ms", {value: 1250}) }}</option>
+                                    <option :value="1500">{{ $t("settings.appearance.ms", {value: 1500}) }}</option>
+                                    <option :value="2000">{{ $t("settings.appearance.ms", {value: 2000}) }}</option>
                                 </select>
                             </div>
                         </div>
 
                         <div class="row">
                             <div class="entry">
-                                <h2>Tabs</h2>
+                                <h2>{{ $t("settings.appearance.tabs") }}</h2>
                                 <label>
                                     <input 
                                         type="checkbox" 
                                         v-model="showTabs" 
                                         @change="updateSettings"
                                     />
-                                    Show tabs
+                                    {{ $t("settings.appearance.showTabs") }}
                                 </label>
                                 
                                 <label>
@@ -477,20 +497,20 @@
                                         @change="updateSettings"
                                         :disabled="!showTabs"
                                     />
-                                    Show tabs in fullscreen mode
+                                    {{ $t("settings.appearance.showTabsInFullscreen") }}
                                 </label>
                             </div>
                         </div>
                         <div class="row">
                             <div class="entry">
-                                <h2>Sidebar</h2>
+                                <h2>{{ $t("settings.appearance.sidebar") }}</h2>
                                 <label>
                                     <input
                                         type="checkbox"
                                         v-model="showLeftPanel"
                                         @change="updateSettings"
                                     />
-                                    Show sidebar
+                                    {{ $t("settings.appearance.showSidebar") }}
                                 </label>
                             </div>
                         </div>
@@ -499,7 +519,7 @@
                     <TabContent tab="keyboard-bindings" :activeTab="activeTab">
                         <div class="row">
                             <div class="entry">
-                                <h2>Keymap</h2>
+                                <h2>{{ $t("settings.keybindings.keymap") }}</h2>
                                 <select v-model="keymap" @change="updateSettings" class="keymap">
                                     <template v-for="km in keymaps" :key="km.value">
                                         <option :selected="km.value === keymap" :value="km.value">{{ km.name }}</option>
@@ -507,10 +527,10 @@
                                 </select>
                             </div>
                             <div class="entry" v-if="keymap === 'emacs' && isMac">
-                                <h2>Meta Key</h2>
+                                <h2>{{ $t("settings.keybindings.metaKey") }}</h2>
                                 <select v-model="metaKey" @change="updateSettings" class="metaKey">
-                                    <option :selected="metaKey === 'meta'" value="meta">Command</option>
-                                    <option :selected="metaKey === 'alt'" value="alt">Option</option>
+                                    <option :selected="metaKey === 'meta'" value="meta">{{ $t("settings.keybindings.command") }}</option>
+                                    <option :selected="metaKey === 'alt'" value="alt">{{ $t("settings.keybindings.option") }}</option>
                                 </select>
                             </div>
                         </div>
@@ -524,21 +544,21 @@
                     <TabContent tab="updates" :activeTab="activeTab">
                         <div class="row">
                             <div class="entry">
-                                <h2>Current Version</h2>
+                                <h2>{{ $t("settings.updates.currentVersion") }}</h2>
                                 <b>{{ appVersion }}</b>
                             </div>
                         </div>
 
                         <div class="row" v-if="!isWebApp">
                             <div class="entry">
-                                <h2>Auto Update</h2>
+                                <h2>{{ $t("settings.updates.autoUpdate") }}</h2>
                                 <label>
                                     <input 
                                         type="checkbox" 
                                         v-model="autoUpdate" 
                                         @change="updateSettings"
                                     />
-                                    Periodically check for new updates
+                                    {{ $t("settings.updates.periodicallyCheck") }}
                                 </label>
                                 <label>
                                     <input 
@@ -546,20 +566,20 @@
                                         v-model="autoInstallUpdates" 
                                         @change="updateSettings"
                                     />
-                                    Automatically install new updates
+                                    {{ $t("settings.updates.autoInstall") }}
                                 </label>
                             </div>
                         </div>
                         <div class="row" v-if="!isWebApp">
                             <div class="entry">
-                                <h2>Beta Versions</h2>
+                                <h2>{{ $t("settings.updates.betaVersions") }}</h2>
                                 <label>
                                     <input 
                                         type="checkbox" 
                                         v-model="allowBetaVersions" 
                                         @change="updateSettings"
                                     />
-                                    Use beta versions of Heynote
+                                    {{ $t("settings.updates.useBeta") }}
                                 </label>
                             </div>
                         </div>
@@ -571,7 +591,7 @@
                 <button 
                     @click="$emit('closeSettings')"
                     class="close"
-                >Close</button>
+                >{{ $t("common.close") }}</button>
             </div>
         </div>
         <div class="shader"></div>

@@ -10,7 +10,8 @@ import {
     LIBRARY_SEARCH_START, LIBRARY_SEARCH_CANCEL, LIBRARY_SEARCH_MATCH, LIBRARY_SEARCH_DONE, LIBRARY_SEARCH_ERROR,
 } from '@/src/common/constants'
 
-import { menu, getTrayMenu, getEditorContextMenu, getTabContextMenu, getBufferTreeContextMenu, getBufferTreeDirectoryContextMenu, getBufferTreeBackgroundContextMenu, getSpellcheckingContextMenu } from './menu'
+import { buildMenu, getTrayMenu, getEditorContextMenu, getTabContextMenu, getBufferTreeContextMenu, getBufferTreeDirectoryContextMenu, getBufferTreeBackgroundContextMenu, getSpellcheckingContextMenu } from './menu'
+import { refreshMainLocale } from './i18n'
 import CONFIG from "../config"
 import { isDev, isLinux, isMac, isWindows } from '../detect-platform';
 import { initializeAutoUpdate, checkForUpdates, updateAutoInstallUpdates } from './auto-update';
@@ -55,7 +56,7 @@ if (!process.env.VITE_DEV_SERVER_URL && !app.requestSingleInstanceLock()) {
 }
 
 // Set custom application menu
-Menu.setApplicationMenu(menu)
+Menu.setApplicationMenu(buildMenu())
 
 
 // Remove electron security warnings
@@ -446,6 +447,17 @@ function registerShowInMenu() {
     }
 }
 
+// Rebuild the application and tray menus so that they use the current locale.
+function refreshApplicationMenu() {
+    refreshMainLocale()
+    Menu.setApplicationMenu(buildMenu())
+    if (tray) {
+        tray.destroy()
+        tray = null
+        registerShowInMenu()
+    }
+}
+
 function registerOpenAtLogin() {
     if (!isMac && !isWindows) {
         return
@@ -495,6 +507,7 @@ function registerAlwaysOnTop() {
 registerProtocolBeforeAppReady()
 
 app.whenReady().then(createWindow).then(async () => {
+    refreshApplicationMenu()
     initFileLibrary(win).then(() => {
         setupFileLibraryEventHandlers()
     })
@@ -558,7 +571,7 @@ ipcMain.handle("showEditorContextMenu", () =>  {
 
 ipcMain.handle("showMainMenu", (event, x, y) =>  {
     //console.log("showMainMenu", x , y)
-    menu.popup({
+    buildMenu().popup({
         window: win,
         x: x,
         y: y,
@@ -685,6 +698,7 @@ ipcMain.handle('settings:set', async (event, settings) => {
     let alwaysOnTopChanged = settings.alwaysOnTop !== CONFIG.get("settings.alwaysOnTop");
     let openAtLoginChanged = settings.openAtLogin !== CONFIG.get("settings.openAtLogin");
     let autoInstallUpdatesChanged = settings.autoInstallUpdates !== CONFIG.get("settings.autoInstallUpdates");
+    let localeChanged = settings.locale !== CONFIG.get("settings.locale");
     CONFIG.set("settings", settings)
 
     win?.webContents.send(SETTINGS_CHANGE_EVENT, settings)
@@ -706,6 +720,9 @@ ipcMain.handle('settings:set', async (event, settings) => {
     }
     if (autoInstallUpdatesChanged) {
         updateAutoInstallUpdates()
+    }
+    if (localeChanged) {
+        refreshApplicationMenu()
     }
     if (bufferPathChanged) {
         stopCurrentLibrarySearch()
