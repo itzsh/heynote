@@ -27,6 +27,7 @@
             ...mapState(useHeynoteStore, [
                 "isFocused",
                 "currentBufferName",
+                "currentBufferPath",
                 "showLeftPanel",
             ]),
             ...mapState(useSettingsStore, [
@@ -74,7 +75,25 @@
             },
         },
 
+        watch: {
+            currentBufferPath() {
+                // New tabs can be created outside the visible part of the tab strip.
+                // Bring the active tab into view once the tab list has been rendered.
+                this.$nextTick(() => {
+                    this.scrollActiveTabIntoView()
+                })
+            },
+        },
+
         methods: {
+            scrollActiveTabIntoView() {
+                const activeTab = this.$el?.querySelector(".tab-item.active")
+                activeTab?.scrollIntoView({
+                    inline: "nearest",
+                    block: "nearest",
+                })
+            },
+
             openBufferSelector() {
                 this.heynoteStore.openBufferSelector()
             },
