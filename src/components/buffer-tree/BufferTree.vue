@@ -828,4 +828,7 @@
     .name
         display: block
         position: relative
+        overflow: hidden
+        text-overflow: ellipsis
+        white-space: nowrap
 </style>
