@@ -340,7 +340,7 @@ const emitCursorChange = (editor) => {
                         heynoteStore.currentSelectionSize = selectionSize
                         heynoteStore.currentLanguage = block.language.name
                         heynoteStore.currentLanguageAuto = block.language.auto
-                        heynoteStore.currentBufferName = editor.name
+                        heynoteStore.currentBufferName = heynoteStore.displayBufferName(editor.path, editor.name)
                         heynoteStore.currentCreatedTime = block.created ? new Date(Date.parse(block.created)) : null
                     }
                 }

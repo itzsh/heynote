@@ -5,6 +5,7 @@ import { toSafeBrowserLocale } from "../util/locale.js"
 import { getInitialContent, getPlatformIdFromHeynotePlatform } from "../common/initial-content.js"
 import { useEditorCacheStore } from "./editor-cache"
 import { useSettingsStore } from "./settings-store"
+import { t } from "../i18n"
 import { 
     SCRATCH_FILE_NAME, WINDOW_FULLSCREEN_STATE, WINDOW_FOCUS_STATE, 
     SAVE_TABS_STATE, LOAD_TABS_STATE, CONTEXT_MENU_CLOSED,
@@ -244,11 +245,24 @@ export const useHeynoteStore = defineStore("heynote", {
             }
         },
 
+        // Resolve the name shown in the UI. The built-in scratch buffer keeps
+        // "scratch.txt" as its file name and "Scratch" as its default metadata
+        // name, so its display name is localized without touching user data.
+        displayBufferName(path, name) {
+            if (
+                path === SCRATCH_FILE_NAME &&
+                (!name || name === "Scratch" || name === "scratch" || name === SCRATCH_FILE_NAME)
+            ) {
+                return t("scratch.name")
+            }
+            return name || path
+        },
+
         getBufferTitle(path) {
             if (this.buffers[path]) {
-                return this.buffers[path].name || path
+                return this.displayBufferName(path, this.buffers[path].name)
             }
-            return path
+            return this.displayBufferName(path)
         },
 
         addRecentBuffer(path) {
@@ -288,7 +302,7 @@ export const useHeynoteStore = defineStore("heynote", {
             // get date formatted as YYYY-MM-DD
             const now = new Date()
             const archiveDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`
-            this.openCreateBuffer("archiveScratch", `Archived Scratch (${archiveDate})`, "")
+            this.openCreateBuffer("archiveScratch", t("scratch.archivedName", {date: archiveDate}), "")
         },
         openDrawImageModal(imageUrl, imageId) {
             this.closeDialog()

@@ -199,6 +199,7 @@
                 "moveBuffer",
                 "focusEditor",
                 "consumeFocusBufferTreeOnMount",
+                "displayBufferName",
             ]),
 
             async refreshDirectoryList() {
@@ -349,7 +350,7 @@
 
                     current.files.push({
                         path: bufferPath,
-                        name: metadata?.name || fileBaseName(filename || bufferPath),
+                        name: this.displayBufferName(bufferPath, metadata?.name || fileBaseName(filename || bufferPath)),
                     })
                 }
                 return root

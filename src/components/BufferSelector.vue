@@ -151,6 +151,7 @@
                 "editBufferMetadata",
                 "deleteBuffer",
                 "executeCommand",
+                "displayBufferName",
             ]),
 
             buildItems() {
@@ -158,7 +159,7 @@
                 this.items = Object.entries(this.buffers).map(([path, metadata]) => {
                     return {
                         "path": path,
-                        "name": escapeHTML(metadata?.name || path),
+                        "name": escapeHTML(this.displayBufferName(path, metadata?.name || path)),
                         "folder": escapeHTML(path.split(pathSep).slice(0, -1).join(pathSep)),
                         "scratch": path === SCRATCH_FILE_NAME,
                     }

@@ -25,7 +25,8 @@
 
             bufferName() {
                 const buffer = this.heynoteStore.buffers[this.result.buffer]
-                return buffer?.name ? buffer.name : this.result.buffer.split(window.heynote.buffer.pathSeparator).at(-1)
+                const fallbackName = this.result.buffer.split(window.heynote.buffer.pathSeparator).at(-1)
+                return this.heynoteStore.displayBufferName(this.result.buffer, buffer?.name || fallbackName)
             },
 
             bufferDir() {
