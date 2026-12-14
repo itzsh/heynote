@@ -1,6 +1,5 @@
 <script>
     import { mapState, mapStores } from 'pinia'
-    import UpdateStatusItem from './UpdateStatusItem.vue'
     import { LANGUAGES } from '../editor/languages.js'
     import { formatDate, formatFullDate } from '../common/format-date'
     import { useHeynoteStore } from "../stores/heynote-store"
@@ -11,15 +10,6 @@
 
 
     export default {
-        props: [
-            "autoUpdate",
-            "allowBetaVersions",
-        ],
-
-        components: {
-            UpdateStatusItem,
-        },
-
         data() {
             return {
                 isWebApp: window.heynote.platform.isWebApp,
@@ -31,7 +21,7 @@
         },
 
         computed: {
-            ...mapStores(useHeynoteStore),
+            ...mapStores(useSettingsStore),
             ...mapState(useHeynoteStore, [
                 "currentBufferName",
                 "currentCursorLine",
@@ -45,7 +35,7 @@
             ...mapState(useSettingsStore, [
                 "spellcheckEnabled",
                 "alwaysOnTop",
-                "settings",
+                "theme",
                 "commandKeyBindingsMap",
             ]),
 
@@ -70,10 +60,11 @@
                 return `Format Block Content (Alt + Shift + F)`
             },
 
-            updatesEnabled() {
-                return !!window.heynote.autoUpdate
+            themeToggleTitle() {
+                return this.theme === "dark"
+                    ? this.$t("status.switchToLightTheme")
+                    : this.$t("status.switchToDarkTheme")
             },
-
 
             formattedCreatedTime() {
                 if (!this.currentCreatedTime) {
@@ -100,6 +91,10 @@
                 const text = this.$t(key)
                 const bindings = this.commandKeyBindingsMap[command]
                 return bindings.length === 0 ? text : `${text} (${bindings[0]})`
+            },
+
+            toggleTheme() {
+                this.settingsStore.setTheme(this.theme === "dark" ? "light" : "dark")
             }
         },
     }
@@ -171,12 +166,14 @@
             <span class="icon icon-format" :class="{'pinned': alwaysOnTop}"></span>
         </div>
 
-        <UpdateStatusItem 
-            v-if="updatesEnabled" 
-            :autoUpdate="autoUpdate"
-            :allowBetaVersions="allowBetaVersions"
-        />
-        <div 
+        <div
+            @click.stop="toggleTheme"
+            class="status-block theme clickable"
+            :title="themeToggleTitle"
+        >
+            <span class="icon icon-format" :class="theme === 'dark' ? 'icon-sun' : 'icon-moon'"></span>
+        </div>
+        <div
             @click.stop="$emit('openSettings')"
             class="status-block settings clickable"
             :title="$t('status.settings')"
@@ -293,6 +290,17 @@
                 background-image: url("@/assets/icons/pin.svg")
                 &.pinned
                     background-image: url("@/assets/icons/pin-pinned.svg")
+
+        .theme
+            padding-top: 0
+            padding-bottom: 0
+            .icon
+                background-size: 14px
+                background-repeat: no-repeat
+                background-position: center center
+                background-image: url("@/assets/icons/moon.svg")
+                &.icon-sun
+                    background-image: url("@/assets/icons/sun.svg")
         
         .settings
             padding-top: 0

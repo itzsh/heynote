@@ -14,7 +14,6 @@ import { buildMenu, getTrayMenu, getEditorContextMenu, getTabContextMenu, getBuf
 import { refreshMainLocale } from './i18n'
 import CONFIG from "../config"
 import { isDev, isLinux, isMac, isWindows } from '../detect-platform';
-import { initializeAutoUpdate, checkForUpdates, updateAutoInstallUpdates } from './auto-update';
 import { fixElectronCors } from './cors';
 import { ensureWindowBoundsVisible } from './window-bounds';
 import { 
@@ -74,12 +73,6 @@ const preload = join(__dirname, '../preload/index.js')
 const url = process.env.VITE_DEV_SERVER_URL
 const indexHtml = join(process.env.DIST, 'index.html')
 const OPEN_AT_LOGIN_ARG = "--heynote-open-at-login"
-
-// if this version is a beta version, set the release channel to beta
-const isBetaVersion = app.getVersion().includes("beta")
-if (isBetaVersion) {
-    CONFIG.set("settings.allowBetaVersions", true)
-}
 
 let forceQuit = false
 export function setForceQuit() {
@@ -516,7 +509,6 @@ app.whenReady().then(createWindow).then(async () => {
             ensureWindowVisible()
         }
     })
-    initializeAutoUpdate(win)
     registerGlobalHotkey()
     registerShowInDock()
     registerShowInMenu()
@@ -697,7 +689,6 @@ ipcMain.handle('settings:set', async (event, settings) => {
     let bufferPathChanged = settings.bufferPath !== CONFIG.get("settings.bufferPath");
     let alwaysOnTopChanged = settings.alwaysOnTop !== CONFIG.get("settings.alwaysOnTop");
     let openAtLoginChanged = settings.openAtLogin !== CONFIG.get("settings.openAtLogin");
-    let autoInstallUpdatesChanged = settings.autoInstallUpdates !== CONFIG.get("settings.autoInstallUpdates");
     let localeChanged = settings.locale !== CONFIG.get("settings.locale");
     CONFIG.set("settings", settings)
 
@@ -717,9 +708,6 @@ ipcMain.handle('settings:set', async (event, settings) => {
     }
     if (openAtLoginChanged) {
         registerOpenAtLogin()
-    }
-    if (autoInstallUpdatesChanged) {
-        updateAutoInstallUpdates()
     }
     if (localeChanged) {
         refreshApplicationMenu()

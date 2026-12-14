@@ -31,7 +31,6 @@ mediaMatch.addEventListener("change", async (event) => {
 
 const isMobileDevice = window.matchMedia("(max-width: 600px)").matches
 
-let autoUpdateCallbacks = null
 let currencyData = null
 
 let platform

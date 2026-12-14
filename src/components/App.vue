@@ -305,8 +305,6 @@
             </div>
         </div>
         <StatusBar 
-            :autoUpdate="settings.autoUpdate"
-            :allowBetaVersions="settings.allowBetaVersions"
             @openBufferSelector="openBufferSelector"
             @openLanguageSelector="openLanguageSelector"
             @formatCurrentBlock="formatCurrentBlock"

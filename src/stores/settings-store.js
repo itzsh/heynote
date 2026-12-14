@@ -47,6 +47,10 @@ export const useSettingsStore = defineStore("settings", {
         setTheme(theme) {
             window.heynote.themeMode.set(theme)
             this.themeSetting = theme
+            this.theme = theme === "system"
+                ? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
+                : theme
+            document.documentElement.setAttribute("theme", this.theme)
         },
 
         setUp() {

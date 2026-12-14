@@ -25,16 +25,6 @@ export const LIBRARY_SEARCH_MATCH = "library-search:match"
 export const LIBRARY_SEARCH_DONE = "library-search:done"
 export const LIBRARY_SEARCH_ERROR = "library-search:error"
 
-export const UPDATE_AVAILABLE_EVENT = "update-available"
-export const UPDATE_NOT_AVAILABLE_EVENT = "update-not-available"
-export const UPDATE_DOWNLOADED = "update-downloaded"
-export const UPDATE_ERROR = "update-error"
-export const UPDATE_DOWNLOAD_PROGRESS = "update-download-progress"
-
-export const UPDATE_START_DOWNLOAD = "auto-update:startDownload"
-export const UPDATE_INSTALL_AND_RESTART = "auto-update:installAndRestart"
-export const UPDATE_CHECK_FOR_UPDATES = "auto-update:checkForUpdates"
-
 export const FOLD_LABEL_LENGTH = 50
 
 export const TITLE_BAR_BG_LIGHT = "#ebebeb"

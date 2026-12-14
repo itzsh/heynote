@@ -50,7 +50,6 @@
                 showTabs: this.initialSettings.showTabs,
                 showTabsInFullscreen: this.initialSettings.showTabsInFullscreen,
                 showLeftPanel: this.initialSettings.showLeftPanel ?? true,
-                allowBetaVersions: this.initialSettings.allowBetaVersions,
                 enableGlobalHotkey: this.initialSettings.enableGlobalHotkey,
                 globalHotkey: this.initialSettings.globalHotkey,
                 showInDock: this.initialSettings.showInDock,
@@ -61,8 +60,6 @@
                 bracketClosing: this.initialSettings.bracketClosing,
                 indentType: this.initialSettings.indentType || "space",
                 tabSize: this.initialSettings.tabSize || 4,
-                autoUpdate: this.initialSettings.autoUpdate,
-                autoInstallUpdates: this.initialSettings.autoInstallUpdates !== false,
                 bufferPath: this.initialSettings.bufferPath,
                 fontFamily: this.initialSettings.fontFamily || defaultFontFamily,
                 fontSize: this.initialSettings.fontSize || defaultFontSize,
@@ -139,7 +136,6 @@
                     keymap: this.keymap,
                     keyBindings: this.keyBindings.map((kb) => toRaw(kb)),
                     emacsMetaKey: window.heynote.platform.isMac ? this.metaKey : "alt",
-                    allowBetaVersions: this.allowBetaVersions,
                     enableGlobalHotkey: this.enableGlobalHotkey,
                     globalHotkey: this.globalHotkey,
                     showInDock: this.showInDock,
@@ -147,8 +143,6 @@
                     alwaysOnTop: this.alwaysOnTop,
                     openAtLogin: this.openAtLogin,
                     startHidden: this.startHidden,
-                    autoUpdate: this.autoUpdate,
-                    autoInstallUpdates: this.autoInstallUpdates,
                     bracketClosing: this.bracketClosing,
                     indentType: this.indentType,
                     tabSize: this.tabSize,
@@ -217,10 +211,10 @@
                             @click="activeTab = 'keyboard-bindings'"
                         />
                         <TabListItem 
-                            :name="isWebApp ? $t('settings.tabs.version') : $t('settings.tabs.updates')"
-                            tab="updates" 
+                            :name="$t('settings.tabs.version')"
+                            tab="version"
                             :activeTab="activeTab" 
-                            @click="activeTab = 'updates'"
+                            @click="activeTab = 'version'"
                         />
                     </ul>
                 </nav>
@@ -541,46 +535,11 @@
                         />
                     </TabContent>
                     
-                    <TabContent tab="updates" :activeTab="activeTab">
+                    <TabContent tab="version" :activeTab="activeTab">
                         <div class="row">
                             <div class="entry">
-                                <h2>{{ $t("settings.updates.currentVersion") }}</h2>
+                                <h2>{{ $t("settings.version.currentVersion") }}</h2>
                                 <b>{{ appVersion }}</b>
-                            </div>
-                        </div>
-
-                        <div class="row" v-if="!isWebApp">
-                            <div class="entry">
-                                <h2>{{ $t("settings.updates.autoUpdate") }}</h2>
-                                <label>
-                                    <input 
-                                        type="checkbox" 
-                                        v-model="autoUpdate" 
-                                        @change="updateSettings"
-                                    />
-                                    {{ $t("settings.updates.periodicallyCheck") }}
-                                </label>
-                                <label>
-                                    <input 
-                                        type="checkbox" 
-                                        v-model="autoInstallUpdates" 
-                                        @change="updateSettings"
-                                    />
-                                    {{ $t("settings.updates.autoInstall") }}
-                                </label>
-                            </div>
-                        </div>
-                        <div class="row" v-if="!isWebApp">
-                            <div class="entry">
-                                <h2>{{ $t("settings.updates.betaVersions") }}</h2>
-                                <label>
-                                    <input 
-                                        type="checkbox" 
-                                        v-model="allowBetaVersions" 
-                                        @change="updateSettings"
-                                    />
-                                    {{ $t("settings.updates.useBeta") }}
-                                </label>
                             </div>
                         </div>
                     </TabContent>

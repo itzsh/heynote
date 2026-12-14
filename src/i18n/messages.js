@@ -44,6 +44,8 @@ export const MESSAGES = {
         "status.formatBlock": "Format Block Content",
         "status.spellchecking": "Spellchecking",
         "status.pin": "Pin",
+        "status.switchToLightTheme": "Switch to light theme",
+        "status.switchToDarkTheme": "Switch to dark theme",
         "status.settings": "Settings",
         "status.blockCreated": "Block created {date}",
         "status.auto": "(auto)",
@@ -54,7 +56,6 @@ export const MESSAGES = {
         "settings.tabs.editing": "Editing",
         "settings.tabs.appearance": "Appearance",
         "settings.tabs.keyBindings": "Key Bindings",
-        "settings.tabs.updates": "Updates",
         "settings.tabs.version": "Version",
         "settings.general.language": "Language",
         "settings.general.languageSystem": "System default",
@@ -113,12 +114,7 @@ export const MESSAGES = {
         "settings.keybindings.user": "User",
         "settings.keybindings.default": "Default",
         "settings.keybindings.emacs": "Emacs",
-        "settings.updates.currentVersion": "Current Version",
-        "settings.updates.autoUpdate": "Auto Update",
-        "settings.updates.periodicallyCheck": "Periodically check for new updates",
-        "settings.updates.autoInstall": "Automatically install new updates",
-        "settings.updates.betaVersions": "Beta Versions",
-        "settings.updates.useBeta": "Use beta versions of Heynote",
+        "settings.version.currentVersion": "Current Version",
 
         // New / edit buffer
         "newBuffer.namePlaceholder": "Name",
@@ -151,14 +147,6 @@ export const MESSAGES = {
 
         // Language selector
         "languageSelector.autoDetect": "Auto-detect",
-
-        // Updates
-        "update.downloading": "Downloading update… {percent}%",
-        "update.updateRestart": "Update & Restart",
-        "update.newVersion": "New version available!",
-        "update.clickRestart": "Click to restart and update Heynote",
-        "update.updateToVersion": "Update to version {version} (current version: {current})",
-        "update.checkForUpdates": "Check for updates",
 
         // Search
         "search.find": "Find…",
@@ -278,6 +266,8 @@ export const MESSAGES = {
         "status.formatBlock": "格式化块内容",
         "status.spellchecking": "拼写检查",
         "status.pin": "置顶",
+        "status.switchToLightTheme": "切换到浅色主题",
+        "status.switchToDarkTheme": "切换到深色主题",
         "status.settings": "设置",
         "status.blockCreated": "块创建于 {date}",
         "status.auto": "（自动）",
@@ -288,7 +278,6 @@ export const MESSAGES = {
         "settings.tabs.editing": "编辑",
         "settings.tabs.appearance": "外观",
         "settings.tabs.keyBindings": "快捷键",
-        "settings.tabs.updates": "更新",
         "settings.tabs.version": "版本",
         "settings.general.language": "语言",
         "settings.general.languageSystem": "跟随系统",
@@ -347,12 +336,7 @@ export const MESSAGES = {
         "settings.keybindings.user": "用户",
         "settings.keybindings.default": "默认",
         "settings.keybindings.emacs": "Emacs",
-        "settings.updates.currentVersion": "当前版本",
-        "settings.updates.autoUpdate": "自动更新",
-        "settings.updates.periodicallyCheck": "定期检查新更新",
-        "settings.updates.autoInstall": "自动安装新更新",
-        "settings.updates.betaVersions": "测试版",
-        "settings.updates.useBeta": "使用 Heynote 测试版",
+        "settings.version.currentVersion": "当前版本",
 
         // New / edit buffer
         "newBuffer.namePlaceholder": "名称",
@@ -385,14 +369,6 @@ export const MESSAGES = {
 
         // Language selector
         "languageSelector.autoDetect": "自动检测",
-
-        // Updates
-        "update.downloading": "正在下载更新… {percent}%",
-        "update.updateRestart": "更新并重启",
-        "update.newVersion": "有新版本可用！",
-        "update.clickRestart": "点击重启并更新 Heynote",
-        "update.updateToVersion": "更新到版本 {version}（当前版本：{current}）",
-        "update.checkForUpdates": "检查更新",
 
         // Search
         "search.find": "查找…",

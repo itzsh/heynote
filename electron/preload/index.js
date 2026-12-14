@@ -4,14 +4,6 @@ import themeMode from "./theme-mode"
 import { isMac, isWindows, isLinux, isDev } from "../detect-platform"
 import { ipcRenderer } from "electron"
 import {
-    UPDATE_AVAILABLE_EVENT, 
-    UPDATE_ERROR, 
-    UPDATE_DOWNLOAD_PROGRESS, 
-    UPDATE_NOT_AVAILABLE_EVENT,
-    UPDATE_START_DOWNLOAD,
-    UPDATE_INSTALL_AND_RESTART,
-    UPDATE_DOWNLOADED,
-    UPDATE_CHECK_FOR_UPDATES,
     GET_SYSTEM_LOCALE,
 } from "@/src/common/constants"
 import CONFIG from "../config"
@@ -153,26 +145,6 @@ contextBridge.exposeInMainWorld("heynote", {
 
     async getCurrencyData() {
         return await getCurrencyData()
-    },
-
-    autoUpdate: {
-        callbacks(callbacks) {
-            ipcRenderer.on(UPDATE_AVAILABLE_EVENT, (event, info) => callbacks?.updateAvailable(info))
-            ipcRenderer.on(UPDATE_NOT_AVAILABLE_EVENT, (event) => callbacks?.updateNotAvailable())
-            ipcRenderer.on(UPDATE_DOWNLOADED, (event) => callbacks?.updateDownloaded())
-            ipcRenderer.on(UPDATE_ERROR, (event, error) => callbacks?.updateError(error))
-            ipcRenderer.on(UPDATE_DOWNLOAD_PROGRESS, (event, progress) => callbacks?.updateDownloadProgress(progress))
-        },
-
-        startDownload() {
-            ipcRenderer.invoke(UPDATE_START_DOWNLOAD)
-        },
-        installAndRestart() {
-            ipcRenderer.invoke(UPDATE_INSTALL_AND_RESTART)
-        },
-        checkForUpdates() {
-            ipcRenderer.invoke(UPDATE_CHECK_FOR_UPDATES)
-        },
     },
 
     async getVersion() {

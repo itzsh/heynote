@@ -69,7 +69,6 @@
     "electron": "^39.3.0",
     "electron-builder": "^26.4.0",
     "electron-store": "^8.1.0",
-    "electron-updater": "^6.6.2",
     "fabric": "^7.1.0",
     "fs-jetpack": "^5.1.0",
     "heynote-lang-mathjs": "^1.0.1",
@@ -91,7 +90,6 @@
   "dependencies": {
     "@sindresorhus/slugify": "^2.2.1",
     "@vscode/ripgrep": "^1.17.0",
-    "electron-log": "^5.0.1",
     "fuzzysort": "^3.0.2",
     "mime-types": "^3.0.2",
     "npm": "^11.8.0",
