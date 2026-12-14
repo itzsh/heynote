@@ -193,7 +193,7 @@
         width: 100%
         background: var(--status-bar-background)
         color: var(--status-bar-color)
-        font-family: "Open Sans"
+        font-family: var(--ui-font)
         font-size: 12px
         padding-left: 0px
         padding-right: 0px
@@ -212,6 +212,7 @@
             height: 22px
             padding: 4px 10px
             cursor: default
+            flex-shrink: 0
             &:first-child
                 padding-left: 12px
             &:last-child
@@ -234,6 +235,19 @@
                 color: rgba(255, 255, 255, 0.55)
                 .num
                     color: rgba(255, 255, 255, 0.75)
+        .note, .lang
+            min-width: 0
+            flex-shrink: 1
+            overflow: hidden
+            text-overflow: ellipsis
+            white-space: nowrap
+        .note
+            max-width: 40%
+        .lang
+            max-width: 30%
+        @media (max-width: 640px)
+            .created-time
+                display: none
         .lang .auto
             color: rgba(255, 255, 255, 0.7)
             +dark-mode
