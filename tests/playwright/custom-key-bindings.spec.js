@@ -112,7 +112,7 @@ test("open command palette", async ({page}) => {
     await expect(page.locator("css=.note-selector .input-container input")).toHaveValue(">")
     await expect(page.locator("css=.note-selector .items > li.selected")).toBeVisible()
     await page.locator("body").pressSequentially("create new")
-    await expect(page.locator("css=.note-selector .items > li.selected .name")).toHaveText("Buffer: Create new buffer…")
+    await expect(page.locator("css=.note-selector .items > li.selected .name")).toHaveText("Buffer: Create new buffer")
     await expect(page.locator("css=.note-selector .items > li.selected .bindings .binding")).toBeVisible()
     await page.locator("body").press("Escape")
 })

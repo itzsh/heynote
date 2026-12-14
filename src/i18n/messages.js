@@ -29,6 +29,8 @@ export const MESSAGES = {
         "error.failedLoadNote": "Failed to load note: {message}",
         "error.generic": "Error! {message}",
         "error.searchFailed": "Search failed",
+        "error.invalidName": "Invalid note name",
+        "error.bufferNameExists": 'A note named "{name}" already exists',
 
         // Left panel
         "leftPanel.buffers": "Buffers",
@@ -134,7 +136,7 @@ export const MESSAGES = {
         "editBuffer.submit": "Update Buffer",
 
         // Buffer selector
-        "bufferSelector.createNew": "Create new…",
+        "bufferSelector.createNew": "Create new buffer",
         "bufferSelector.edit": "Edit",
         "bufferSelector.delete": "Delete",
         "bufferSelector.reallyDelete": "Really Delete?",
@@ -195,7 +197,8 @@ export const MESSAGES = {
         "menu.editBuffer": "Edit Buffer…",
         "menu.deleteBuffer": "Delete Buffer",
         "menu.openBuffer": "Open Buffer…",
-        "menu.newBuffer": "New Buffer…",
+        "menu.newBuffer": "New Buffer",
+        "menu.renameBuffer": "Rename Buffer",
         "menu.closeTab": "Close Tab",
         "menu.newFolder": "New Folder…",
         "menu.deleteFolder": "Delete Folder",
@@ -251,6 +254,8 @@ export const MESSAGES = {
         "error.failedLoadNote": "加载笔记失败：{message}",
         "error.generic": "错误！{message}",
         "error.searchFailed": "搜索失败",
+        "error.invalidName": "无效的笔记名称",
+        "error.bufferNameExists": "已存在名为“{name}”的笔记",
 
         // Left panel
         "leftPanel.buffers": "笔记",
@@ -356,7 +361,7 @@ export const MESSAGES = {
         "editBuffer.submit": "更新笔记",
 
         // Buffer selector
-        "bufferSelector.createNew": "新建…",
+        "bufferSelector.createNew": "新建笔记",
         "bufferSelector.edit": "编辑",
         "bufferSelector.delete": "删除",
         "bufferSelector.reallyDelete": "确定删除？",
@@ -417,7 +422,8 @@ export const MESSAGES = {
         "menu.editBuffer": "编辑笔记…",
         "menu.deleteBuffer": "删除笔记",
         "menu.openBuffer": "打开笔记…",
-        "menu.newBuffer": "新建笔记…",
+        "menu.newBuffer": "新建笔记",
+        "menu.renameBuffer": "重命名笔记",
         "menu.closeTab": "关闭标签页",
         "menu.newFolder": "新建文件夹…",
         "menu.deleteFolder": "删除文件夹",
@@ -488,7 +494,7 @@ const COMMAND_DESCRIPTIONS_ZH = {
     "Switch buffer…": "切换笔记…",
     "Open command palette…": "打开命令面板…",
     "Move block to another buffer…": "将块移动到其他笔记…",
-    "Create new buffer…": "新建笔记…",
+    "Create new buffer": "新建笔记",
     "Cut selection": "剪切所选内容",
     "Copy selection": "复制所选内容",
     "Fold block": "折叠块",

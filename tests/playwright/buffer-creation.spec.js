@@ -68,61 +68,47 @@ Block C`)
 })
 
 
-test("create new empty note", async ({page}) => {
-    await page.locator("body").press("Enter")
-    await page.locator("body").press("Backspace")
+test("creates a new empty note named after the current date and time", async ({ page }) => {
     await page.locator("body").press(heynotePage.agnosticKey("Mod+N"))
-    await page.locator("body").pressSequentially("New Empty Buffer")
-    await page.locator("body").press("Enter")
-    await page.waitForTimeout(AUTO_SAVE_INTERVAL + 50);
 
-    const buffers = Object.keys(await heynotePage.getStoredBufferList())
-    expect(buffers).toContain("scratch.txt")
-    expect(buffers).toContain("new-empty-buffer.txt")
+    await expect(page.locator(".new-buffer")).toHaveCount(0)
+    await expect(page.locator(".tab-item")).toHaveCount(2)
 
-    const defaultBuffer = NoteFormat.load(await heynotePage.getStoredBuffer("scratch.txt"))
-    const newBuffer = NoteFormat.load(await heynotePage.getStoredBuffer("new-empty-buffer.txt"))
+    let newBufferPath
+    await expect.poll(async () => {
+        const buffers = Object.keys(await heynotePage.getStoredBufferList())
+        newBufferPath = buffers.find((path) => /^\d{14}\.txt$/.test(path))
+        return newBufferPath
+    }).toBeTruthy()
 
-    expect(defaultBuffer.content).toBe(`
-∞∞∞text
-Block A
-∞∞∞text
-Block B
-∞∞∞text
-Block C`)
+    await expect(page.locator(".status .note")).toContainText(newBufferPath.replace(/\.txt$/, ""))
 
-    expect(newBuffer.content).toMatch(new RegExp(`
-∞∞∞text-a;created=[^∞\\n]+
-`))
+    const newBuffer = NoteFormat.load(await heynotePage.getStoredBuffer(newBufferPath))
+    expect(newBuffer.metadata.name).toMatch(/^\d{14}$/)
+    expect(newBuffer.content).toMatch(/^\n∞∞∞text-a;created=[^∞\n]+\n$/)
 })
 
 
-test("create new buffer with chinese characters", async ({page}) => {
-    await page.locator("body").press("Enter")
-    await page.locator("body").press("Backspace")
+test("creates a new note from the add-tab button", async ({ page }) => {
+    await page.locator(".add-tab").click()
+
+    await expect(page.locator(".note-selector")).toHaveCount(0)
+    await expect(page.locator(".new-buffer")).toHaveCount(0)
+    await expect(page.locator(".tab-item")).toHaveCount(2)
+    await expect(page.locator(".tab-item.active .title")).toHaveText(/^\d{14}$/)
+})
+
+
+test("creates unique names when creating several notes quickly", async ({ page }) => {
     await page.locator("body").press(heynotePage.agnosticKey("Mod+N"))
-    await page.locator("body").pressSequentially("我very喜欢你")
-    await page.locator("body").press("Enter")
-    await page.waitForTimeout(AUTO_SAVE_INTERVAL + 50);
+    await expect(page.locator(".tab-item")).toHaveCount(2)
+    await page.locator("body").press(heynotePage.agnosticKey("Mod+N"))
+    await expect(page.locator(".tab-item")).toHaveCount(3)
 
-    const buffers = Object.keys(await heynotePage.getStoredBufferList())
-    expect(buffers).toContain("scratch.txt")
-    expect(buffers).toContain("wo-very-xi-huan-ni.txt")
-
-    const defaultBuffer = NoteFormat.load(await heynotePage.getStoredBuffer("scratch.txt"))
-    const newBuffer = NoteFormat.load(await heynotePage.getStoredBuffer("new-empty-buffer.txt"))
-
-    expect(defaultBuffer.content).toBe(`
-∞∞∞text
-Block A
-∞∞∞text
-Block B
-∞∞∞text
-Block C`)
-
-    expect(newBuffer.content).toMatch(new RegExp(`
-∞∞∞text-a;created=[^∞\\n]+
-`))
+    await expect.poll(async () => {
+        return Object.keys(await heynotePage.getStoredBufferList())
+            .filter((path) => /^\d{14}(-\d+)?\.txt$/.test(path)).length
+    }).toBe(2)
 })
 
 test("folder selector hides dot-prefixed folders", async ({ page }) => {
@@ -132,7 +118,9 @@ test("folder selector hides dot-prefixed folders", async ({ page }) => {
         await window.heynote.buffer.createDirectory("visible/.nested-hidden")
     })
 
-    await page.locator("body").press(heynotePage.agnosticKey("Mod+N"))
+    await page.evaluate(() => {
+        window._heynote_editor.notesStore.openCreateBuffer("currentBlock")
+    })
     await expect(page.locator(".new-buffer")).toBeVisible()
     await expect(page.locator(".folder-select-container .folder", { hasText: "visible" })).toBeVisible()
     await expect(page.locator(".folder-select-container .folder", { hasText: ".secret" })).toHaveCount(0)
@@ -142,7 +130,7 @@ test("folder selector hides dot-prefixed folders", async ({ page }) => {
 test("folder selector fallback creates in visible selected directory", async ({ page }) => {
     await page.evaluate(async () => {
         await window.heynote.buffer.createDirectory(".secret")
-        window._heynote_editor.notesStore.openCreateBuffer("new", "", ".secret")
+        window._heynote_editor.notesStore.openCreateBuffer("currentBlock", "", ".secret")
     })
 
     await expect(page.locator(".new-buffer")).toBeVisible()

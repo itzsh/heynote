@@ -342,9 +342,9 @@ export function getBufferTreeContextMenu(win, bufferPath) {
     } else {
         menuItems.push(
             {
-                label: t("menu.editBuffer"),
+                label: t("menu.renameBuffer"),
                 click: () => {
-                    win?.webContents.send('tab:editBuffer', bufferPath)
+                    win?.webContents.send('bufferTree:renameBuffer', bufferPath)
                 },
             },
             {

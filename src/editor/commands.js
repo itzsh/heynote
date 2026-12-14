@@ -167,7 +167,7 @@ const HEYNOTE_COMMANDS = {
     openBufferSelector: cmd(openBufferSelector, "Buffer", "Switch buffer…", global),
     openCommandPalette: cmd(openCommandPalette, "Editor", "Open command palette…", global),
     openMoveToBuffer: cmd(openMoveToBuffer, "Block", "Move block to another buffer…"),
-    openCreateNewBuffer: cmd(openCreateNewBuffer, "Buffer", "Create new buffer…", global),
+    openCreateNewBuffer: cmd(openCreateNewBuffer, "Buffer", "Create new buffer", global),
     cut: cmd(cutCommand, "Clipboard", "Cut selection"),
     copy: cmd(copyCommand, "Clipboard", "Copy selection"),
     foldBlock: cmd(foldBlock, "Block", "Fold block"),

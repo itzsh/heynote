@@ -5,12 +5,28 @@ import { toSafeBrowserLocale } from "../util/locale.js"
 import { getInitialContent, getPlatformIdFromHeynotePlatform } from "../common/initial-content.js"
 import { useEditorCacheStore } from "./editor-cache"
 import { useSettingsStore } from "./settings-store"
+import { useErrorStore } from "./error-store"
+import { getBlockDelimiter } from "../editor/block/block-parsing"
+import { filenameSlug } from "../common/sanitize-filename"
 import { t } from "../i18n"
 import { 
     SCRATCH_FILE_NAME, WINDOW_FULLSCREEN_STATE, WINDOW_FOCUS_STATE, 
     SAVE_TABS_STATE, LOAD_TABS_STATE, CONTEXT_MENU_CLOSED,
     DEFAULT_LEFT_PANEL_WIDTH, FOCUS_EDITOR_EVENT,
 } from "../common/constants"
+
+const pathSep = window.heynote.buffer.pathSeparator
+
+// New notes are named after the local date and time, e.g. 20261214153045.
+function formatTimestampName(date = new Date()) {
+    const pad = (value) => String(value).padStart(2, "0")
+    return `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}` +
+        `${pad(date.getHours())}${pad(date.getMinutes())}${pad(date.getSeconds())}`
+}
+
+function getDirectoryPath(path) {
+    return (path || "").split(pathSep).slice(0, -1).join(pathSep)
+}
 
 
 export const useHeynoteStore = defineStore("heynote", {
@@ -288,9 +304,18 @@ export const useHeynoteStore = defineStore("heynote", {
             this.closeDialog()
             this.showMoveToBufferSelector = true
         },
-        openCreateBuffer(createMode, nameSuggestion, parentPath) {
+        async openCreateBuffer(createMode, nameSuggestion, parentPath) {
             createMode = createMode || "new"
             this.closeDialog()
+            if (createMode === "new") {
+                try {
+                    await this.createNewBufferWithTimestamp(parentPath)
+                } catch (error) {
+                    console.error("Failed to create new buffer:", error)
+                    useErrorStore().addError(t("error.generic", {message: error.message}))
+                }
+                return
+            }
             this.createBufferParams = {
                 mode: createMode || "new",
                 name: nameSuggestion || "",
@@ -431,6 +456,84 @@ export const useHeynoteStore = defineStore("heynote", {
             //console.log("saving", path, note.serialize())
             await window.heynote.buffer.create(path, note.serialize())
             this.updateBuffers()
+        },
+
+        /**
+         * Create and open a new note named after the current date and time.
+         * Without an explicit parentPath the note is created next to the current note.
+         * An empty parentPath means the library root.
+         */
+        async createNewBufferWithTimestamp(parentPath) {
+            const targetDirectory = (parentPath === undefined || parentPath === null)
+                ? getDirectoryPath(this.currentBufferPath)
+                : parentPath
+            const baseName = formatTimestampName()
+            const buildPath = (name) => targetDirectory ? targetDirectory + pathSep + name + ".txt" : name + ".txt"
+
+            let name = baseName
+            let path = buildPath(name)
+            for (let i = 1; i < 1000; i++) {
+                if (!this.buffers[path] && !(await window.heynote.buffer.exists(path))) {
+                    break
+                }
+                name = `${baseName}-${i}`
+                path = buildPath(name)
+            }
+            if (this.buffers[path] || await window.heynote.buffer.exists(path)) {
+                throw new Error(`Unable to find an available note name for ${baseName}`)
+            }
+
+            const settingsStore = useSettingsStore()
+            const defaultBlockToken = settingsStore.settings.defaultBlockLanguage || "text"
+            const defaultBlockAutoDetect = settingsStore.settings.defaultBlockLanguageAutoDetect === undefined
+                ? true
+                : settingsStore.settings.defaultBlockLanguageAutoDetect
+            const data = getBlockDelimiter(defaultBlockToken, defaultBlockAutoDetect)
+
+            await this.saveNewBuffer(path, name, data)
+            await this.updateBuffers()
+            this.openBuffer(path)
+            return path
+        },
+
+        /**
+         * Rename a note and move its file to the matching path within the same directory.
+         * Returns the (possibly unchanged) note path.
+         */
+        async renameBuffer(path, name) {
+            if (path === SCRATCH_FILE_NAME) {
+                throw new Error("Can't rename scratch file")
+            }
+            const slug = filenameSlug(name)
+            if (!slug) {
+                throw new Error(t("error.invalidName"))
+            }
+            const targetDirectory = getDirectoryPath(path)
+            const newPath = targetDirectory ? targetDirectory + pathSep + slug + ".txt" : slug + ".txt"
+            if (newPath !== path && this.buffers[newPath]) {
+                throw new Error(t("error.bufferNameExists", {name}))
+            }
+
+            const editorCacheStore = useEditorCacheStore()
+            const sourceEditor = toRaw(editorCacheStore.cache[path])
+            if (sourceEditor) {
+                await sourceEditor.contentLoadedPromise
+                sourceEditor.setName(name)
+                await sourceEditor.save()
+            } else {
+                // buffer.load also registers the file in the main process so that it can be saved.
+                const content = await window.heynote.buffer.load(path)
+                const note = NoteFormat.load(content)
+                note.metadata.name = name
+                await window.heynote.buffer.save(path, note.serialize())
+            }
+
+            if (newPath !== path) {
+                await this.moveBuffer(path, newPath)
+            } else {
+                await this.updateBuffers()
+            }
+            return newPath
         },
 
         async updateBufferMetadata(path, name, newPath) {

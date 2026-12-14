@@ -94,8 +94,8 @@
                 })
             },
 
-            openBufferSelector() {
-                this.heynoteStore.openBufferSelector()
+            createNewBuffer() {
+                this.heynoteStore.openCreateBuffer()
             },
 
             dragEnd(event) {
@@ -137,8 +137,9 @@
             </div>
             <div class="button-container">
                 <button 
-                    @click="openBufferSelector"
+                    @click="createNewBuffer"
                     class="add-tab"
+                    :title="$t('menu.newBuffer')"
                     tabindex="-1"
                 ></button>
             </div>

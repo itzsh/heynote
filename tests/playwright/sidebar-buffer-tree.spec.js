@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test"
 import { DEFAULT_LEFT_PANEL_WIDTH } from "@/src/common/constants.js"
+import { NoteFormat } from "@/src/common/note-format.js"
 import { HeynotePage } from "./test-utils.js"
 
 function createBufferContent(name, content = "") {
@@ -275,5 +276,68 @@ test.describe("sidebar buffer tree", () => {
                 return !!buffers["folder-a/folder-b/deep-note.txt"] && !buffers["deep-note.txt"]
             })
         }).toBe(true)
+    })
+
+    test("renames buffer inline by double-clicking its name", async ({ page }) => {
+        const row = page.locator(".buffer-tree .buffer", { hasText: "Root Note" })
+        await row.locator(".name").dblclick()
+
+        const input = page.locator(".buffer-tree .rename-input")
+        await expect(input).toBeVisible()
+        await input.fill("Renamed Note")
+        await input.press("Enter")
+
+        await expect(page.locator(".buffer-tree .buffer", { hasText: "Renamed Note" })).toBeVisible()
+        await expect(page.locator(".buffer-tree .buffer", { hasText: "Root Note" })).toHaveCount(0)
+        await expect.poll(async () => {
+            return await page.evaluate(async () => {
+                const buffers = await window.heynote.buffer.getList()
+                return !!buffers["renamed-note.txt"] && !buffers["root-note.txt"]
+            })
+        }).toBe(true)
+
+        const content = await page.evaluate(() => window.heynote.buffer.load("renamed-note.txt"))
+        expect(NoteFormat.load(content).metadata.name).toBe("Renamed Note")
+    })
+
+    test("renames buffer with F2 and cancels with Escape", async ({ page }) => {
+        const row = page.locator(".buffer-tree .buffer", { hasText: "Root Note" })
+        const tree = page.locator(".buffer-tree")
+        await row.click()
+        await tree.focus()
+        await tree.press("F2")
+
+        const input = page.locator(".buffer-tree .rename-input")
+        await expect(input).toBeVisible()
+        await input.fill("Should Not Persist")
+        await input.press("Escape")
+
+        await expect(input).toHaveCount(0)
+        await expect(page.locator(".buffer-tree .buffer", { hasText: "Root Note" })).toBeVisible()
+        await expect(page.locator(".buffer-tree .buffer", { hasText: "Should Not Persist" })).toHaveCount(0)
+    })
+
+    test("moves buffer out of a folder to the root by drag and drop", async ({ page }) => {
+        const tree = page.locator(".buffer-tree")
+        await page.locator(".buffer-tree .folder", { hasText: "folder-b" }).click()
+
+        const source = page.locator(".buffer-tree .buffer", { hasText: "Deep Note" })
+        const treeBox = await tree.boundingBox()
+        expect(treeBox).not.toBeNull()
+        await source.dragTo(tree, {
+            targetPosition: {
+                x: treeBox.width / 2,
+                y: treeBox.height - 4,
+            },
+        })
+
+        await expect.poll(async () => {
+            return await page.evaluate(async () => {
+                const buffers = await window.heynote.buffer.getList()
+                return !!buffers["deep-note.txt"] && !buffers["folder-a/folder-b/deep-note.txt"]
+            })
+        }).toBe(true)
+
+        await expect(page.locator(".buffer-tree .buffer", { hasText: "Deep Note" })).toBeVisible()
     })
 })

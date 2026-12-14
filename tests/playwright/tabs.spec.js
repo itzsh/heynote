@@ -4,13 +4,11 @@ import { HeynotePage } from "./test-utils.js";
 let heynotePage
 
 async function createBuffer(page, name) {
-    await page.locator('.add-tab').click()
-    await page.waitForSelector('.note-selector')
-    await page.locator('.note-selector .new-note').click()
-    await page.waitForSelector('.new-buffer')
-    await page.locator('.new-buffer input[placeholder="Name"]').fill(name)
-    await page.locator('.new-buffer button[type="submit"]').click()
-    await page.waitForTimeout(200)
+    const path = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".txt"
+    await page.evaluate(async ({name, path}) => {
+        await window._heynote_editor.createNewBuffer(path, name)
+    }, {name, path})
+    await expect(page.locator(".tab-item", { hasText: name })).toBeVisible()
 }
 
 test.beforeEach(async ({ page }) => {
@@ -138,12 +136,10 @@ test("open new tab via keyboard shortcut", async ({ page }) => {
     await page.locator("body").press(heynotePage.isMac ? "Meta+p" : "Control+p")
     await page.waitForSelector('.note-selector')
     await page.locator('.note-selector .new-note').click()
-    await page.waitForSelector('.new-buffer')
-    await page.locator('.new-buffer input[placeholder="Name"]').fill('Keyboard Tab')
-    await page.locator('.new-buffer button[type="submit"]').click()
-    
-    await page.waitForTimeout(300)
-    expect(await page.locator('.tab-item').count()).toBe(4)
+
+    await expect(page.locator(".new-buffer")).toHaveCount(0)
+    await expect(page.locator(".tab-item")).toHaveCount(4)
+    await expect(page.locator(".tab-item.active .title")).toHaveText(/^\d{14}$/)
 })
 
 test("close tab via keyboard shortcut", async ({ page }) => {

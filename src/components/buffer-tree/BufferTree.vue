@@ -1,8 +1,11 @@
 <script>
     import { mapState, mapActions } from "pinia"
     import { SCRATCH_FILE_NAME } from "@/src/common/constants"
+    import { filenameSlug } from "@/src/common/sanitize-filename"
     import { useHeynoteStore } from "@/src/stores/heynote-store"
     import { useSettingsStore } from "@/src/stores/settings-store"
+    import { useErrorStore } from "@/src/stores/error-store"
+    import { t } from "@/src/i18n"
     import NewFolderItem from "../folder-selector/NewFolderItem.vue"
 
     const pathSep = window.heynote.buffer.pathSeparator
@@ -56,6 +59,11 @@
                 draggingBufferPath: null,
                 dragOverFolderPath: null,
                 selectedItemKey: null,
+                renamingBufferPath: null,
+                renameValue: "",
+                renameError: false,
+                renameCancelled: false,
+                renamePending: false,
             }
         },
 
@@ -71,6 +79,7 @@
             }
             window._heynote_buffer_tree = this
             window.heynote.mainProcess.on("bufferTree:createFolder", this.onCreateFolderRequested)
+            window.heynote.mainProcess.on("bufferTree:renameBuffer", this.onRenameBufferRequested)
         },
 
         beforeUnmount() {
@@ -78,6 +87,7 @@
                 window._heynote_buffer_tree = null
             }
             window.heynote.mainProcess.off("bufferTree:createFolder", this.onCreateFolderRequested)
+            window.heynote.mainProcess.off("bufferTree:renameBuffer", this.onRenameBufferRequested)
         },
 
         watch: {
@@ -197,6 +207,7 @@
                 "openBuffer",
                 "createDirectory",
                 "moveBuffer",
+                "renameBuffer",
                 "focusEditor",
                 "consumeFocusBufferTreeOnMount",
                 "displayBufferName",
@@ -262,6 +273,15 @@
                 if (event.key === "Escape") {
                     event.preventDefault()
                     this.focusEditor()
+                    return
+                }
+                if (event.key === "F2") {
+                    event.preventDefault()
+                    this.ensureSelectedItem()
+                    const selectedItem = this.selectableItems[this.getSelectedItemIndex()]
+                    if (selectedItem?.type === "buffer") {
+                        this.startRename(selectedItem)
+                    }
                     return
                 }
                 if (!["ArrowDown", "ArrowUp", "ArrowRight", "ArrowLeft", "Enter"].includes(event.key)) {
@@ -404,6 +424,111 @@
                     this.openBuffer(item.path)
                     this.focusTree()
                 }
+            },
+
+            startRename(item) {
+                if (!item || item.type !== "buffer" || item.scratch) {
+                    return
+                }
+                this.selectedItemKey = this.itemKey(item)
+                this.renamingBufferPath = item.path
+                this.renameValue = item.name
+                this.renameError = false
+                this.renameCancelled = false
+                this.$nextTick(() => {
+                    const input = this.$el?.querySelector(".rename-input")
+                    input?.focus()
+                    input?.select()
+                })
+            },
+
+            onNameDoubleClick(item, event) {
+                if (item.type !== "buffer") {
+                    return
+                }
+                event.stopPropagation()
+                this.startRename(item)
+            },
+
+            onRenameBufferRequested(event, path) {
+                const item = this.selectableItems.find((entry) => entry.type === "buffer" && entry.path === path)
+                if (item) {
+                    this.startRename(item)
+                }
+            },
+
+            onRenameKeydown(event) {
+                if (event.isComposing) {
+                    return
+                }
+                if (event.key === "Enter") {
+                    event.preventDefault()
+                    this.commitRename()
+                } else if (event.key === "Escape") {
+                    event.preventDefault()
+                    this.cancelRename()
+                }
+            },
+
+            onRenameBlur() {
+                if (!this.renameCancelled) {
+                    this.commitRename()
+                }
+            },
+
+            cancelRename() {
+                this.renameCancelled = true
+                this.renamingBufferPath = null
+                this.renameValue = ""
+                this.renameError = false
+                this.$nextTick(() => this.focusTree())
+            },
+
+            async commitRename() {
+                const path = this.renamingBufferPath
+                if (!path || this.renamePending) {
+                    return
+                }
+                const name = (this.renameValue || "").trim()
+                const item = this.selectableItems.find((entry) => entry.type === "buffer" && entry.path === path)
+                if (!name || name === item?.name) {
+                    this.finishRename()
+                    return
+                }
+                if (!filenameSlug(name)) {
+                    this.renameError = true
+                    useErrorStore().addError(t("error.invalidName"))
+                    return
+                }
+
+                this.renamePending = true
+                try {
+                    const newPath = await this.renameBuffer(path, name)
+                    if (this.renamingBufferPath === path) {
+                        this.selectedItemKey = `buffer:${newPath}`
+                        this.finishRename()
+                    }
+                } catch (error) {
+                    console.error("Failed to rename buffer:", path, error)
+                    if (this.renamingBufferPath === path) {
+                        this.renameError = true
+                        this.renameValue = name
+                    }
+                    useErrorStore().addError(error.message)
+                } finally {
+                    this.renamePending = false
+                }
+            },
+
+            finishRename() {
+                this.renamingBufferPath = null
+                this.renameValue = ""
+                this.renameError = false
+                this.renameCancelled = false
+                this.$nextTick(() => {
+                    this.focusTree()
+                    this.scrollSelectedItemIntoView()
+                })
             },
 
             persistFolderOpenState() {
@@ -709,10 +834,11 @@
                     active: item.active,
                     scratch: item.scratch,
                     selected: itemKey(item) === selectedItemKey,
+                    renaming: item.type === 'buffer' && renamingBufferPath === item.path,
                     'drop-target': item.type === 'folder' && dragOverFolderPath === item.path,
                 }"
                 :style="{ '--indent-level': item.level }"
-                :draggable="item.type === 'buffer' && !item.scratch"
+                :draggable="item.type === 'buffer' && !item.scratch && renamingBufferPath !== item.path"
                 role="treeitem"
                 :aria-expanded="item.type === 'folder' ? String(!!item.open) : undefined"
                 :aria-selected="itemKey(item) === selectedItemKey ? 'true' : 'false'"
@@ -729,7 +855,27 @@
                     class="indent-guide"
                     :style="{ '--guide-level': guideLevel }"
                 ></span>
-                <span class="name" :title="item.name">{{ item.name }}</span>
+                <input
+                    v-if="item.type === 'buffer' && renamingBufferPath === item.path"
+                    class="rename-input"
+                    :class="{ error: renameError }"
+                    v-model="renameValue"
+                    autocomplete="off"
+                    spellcheck="false"
+                    data-1p-ignore
+                    @click.stop
+                    @dblclick.stop
+                    @mousedown.stop
+                    @keydown.stop="onRenameKeydown"
+                    @blur="onRenameBlur"
+                    @input="renameError = false"
+                />
+                <span
+                    v-else
+                    class="name"
+                    :title="item.name"
+                    @dblclick.stop.prevent="onNameDoubleClick(item, $event)"
+                >{{ item.name }}</span>
             </div>
         </template>
     </div>
@@ -832,4 +978,29 @@
         overflow: hidden
         text-overflow: ellipsis
         white-space: nowrap
+
+    .rename-input
+        display: block
+        width: 100%
+        box-sizing: border-box
+        margin: 0
+        padding: 0 3px
+        font: inherit
+        line-height: 18px
+        color: inherit
+        background: #fff
+        border: 1px solid rgba(0,0,0, 0.45)
+        border-radius: 2px
+        outline: none
+        &:focus
+            border-color: #48b57e
+            box-shadow: 0 0 0 1px #48b57e
+        &.error
+            border-color: #d33
+        +dark-mode
+            background: #2b2b2b
+            border-color: rgba(255,255,255, 0.4)
+            &:focus
+                border-color: #48b57e
+                box-shadow: 0 0 0 1px #48b57e
 </style>
