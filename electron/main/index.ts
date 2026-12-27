@@ -518,6 +518,7 @@ app.whenReady().then(createWindow).then(async () => {
 
 app.on("before-quit", () => {
     // if CMD+Q is pressed, we want to quit the app even if we're using a Menu/Tray icon
+    flushTabsState()
     setForceQuit()
 })
 
@@ -624,20 +625,47 @@ ipcMain.handle(LIBRARY_SEARCH_START, (event, options) => {
         throw new Error("File library is not initialized")
     }
 
+    const sender = event.sender
+    const MATCH_BATCH_SIZE = 100
+    const MATCH_FLUSH_INTERVAL = 16
+    let matchBatch: any[] = []
+    let flushTimer: NodeJS.Timeout | null = null
+    const flushMatches = () => {
+        if (flushTimer) {
+            clearTimeout(flushTimer)
+            flushTimer = null
+        }
+        if (matchBatch.length === 0) {
+            return
+        }
+        const matches = matchBatch
+        matchBatch = []
+        if (!sender.isDestroyed()) {
+            sender.send(LIBRARY_SEARCH_MATCH, matches)
+        }
+    }
+
     let controller: any = null
     controller = startLibrarySearch(fileLibrary, options, (payload: any) => {
         if (payload.type === "match") {
-            event.sender.send(LIBRARY_SEARCH_MATCH, payload)
+            matchBatch.push(payload)
+            if (matchBatch.length >= MATCH_BATCH_SIZE) {
+                flushMatches()
+            } else if (!flushTimer) {
+                flushTimer = setTimeout(flushMatches, MATCH_FLUSH_INTERVAL)
+            }
         } else if (payload.type === "done") {
+            flushMatches()
             if (currentLibrarySearch === controller) {
                 currentLibrarySearch = null
             }
-            event.sender.send(LIBRARY_SEARCH_DONE, payload)
+            sender.send(LIBRARY_SEARCH_DONE, payload)
         } else if (payload.type === "error") {
+            flushMatches()
             if (currentLibrarySearch === controller) {
                 currentLibrarySearch = null
             }
-            event.sender.send(LIBRARY_SEARCH_ERROR, payload)
+            sender.send(LIBRARY_SEARCH_ERROR, payload)
         }
     })
     currentLibrarySearch = controller
@@ -722,12 +750,32 @@ ipcMain.handle('settings:set', async (event, settings) => {
     }
 })
 
+let pendingTabsState: any = null
+let tabsStateSaveTimer: NodeJS.Timeout | null = null
+function flushTabsState() {
+    if (tabsStateSaveTimer) {
+        clearTimeout(tabsStateSaveTimer)
+        tabsStateSaveTimer = null
+    }
+    if (pendingTabsState !== null) {
+        const tabsState = pendingTabsState
+        pendingTabsState = null
+        CONFIG.set("openTabsState", tabsState)
+    }
+}
+
 ipcMain.handle(SAVE_TABS_STATE, async (event, tabsState) => {
-    CONFIG.set("openTabsState", tabsState)
+    pendingTabsState = tabsState
+    if (!tabsStateSaveTimer) {
+        tabsStateSaveTimer = setTimeout(() => {
+            tabsStateSaveTimer = null
+            flushTabsState()
+        }, 250)
+    }
 })
 
 ipcMain.handle(LOAD_TABS_STATE, async (event) => {
-    return CONFIG.get("openTabsState")
+    return pendingTabsState ?? CONFIG.get("openTabsState")
 })
 
 ipcMain.handle(GET_SYSTEM_LOCALE, async (event) => {

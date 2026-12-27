@@ -1,4 +1,4 @@
-import { toRaw, watch } from 'vue';
+import { markRaw, toRaw, watch } from 'vue';
 import { defineStore } from "pinia"
 import { NoteFormat } from "../common/note-format"
 
@@ -67,7 +67,7 @@ export const useEditorCacheStore = defineStore("editorCache", {
                 return [this.cache[path], false]
             } else {
                 const editor = this._createEditorInstance(path, options)
-                this.cache[path] = editor
+                this.cache[path] = markRaw(editor)
 
                 // add the editor to the LRU
                 this.updateLru(path)
@@ -228,6 +228,9 @@ export const useEditorCacheStore = defineStore("editorCache", {
 
             window.document.removeEventListener("currenciesLoaded", this.onCurrenciesLoaded)
 
+            this.eachEditor((editor) => {
+                editor.destroy(true)
+            })
             this.lru = []
             this.cache = {}
         },

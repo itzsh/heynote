@@ -40,7 +40,12 @@ export function registerProtocol(fileLibrary) {
         }
 
         const contentType = mimetypes.lookup(filePath) || "application/octet-stream"
-        return new Response(data, { headers: { "Content-Type": contentType } })
+        return new Response(data, {
+            headers: {
+                "Content-Type": contentType,
+                "Cache-Control": "public, max-age=86400",
+            },
+        })
     })
     protocolHandlerRegistered = true
 }

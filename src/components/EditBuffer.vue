@@ -132,8 +132,8 @@
                 }
             },
 
-            submit() {
-                let slug = filenameSlug(this.name)
+            async submit() {
+                let slug = await filenameSlug(this.name)
                 if (slug === "") {
                     this.errors.name = true
                     return
@@ -147,7 +147,7 @@
                         // file name is ok if it's the current note, or if it doesn't exist
                         break
                     }
-                    slug = filenameSlug(this.name + "-" + i)
+                    slug = await filenameSlug(this.name + "-" + i)
                 }
                 if (path !== this.currentBufferPath && this.buffers[path]) {
                     console.error("Failed to edit note, path already exists", path)

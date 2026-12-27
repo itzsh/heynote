@@ -330,9 +330,11 @@ const emitCursorChange = (editor) => {
                 if (update.selectionSet || shouldUpdate) {
                     const cursorLine = getBlockLineFromPos(update.state, update.state.selection.main.head)
 
-                    const selectionSize = update.state.selection.ranges.map(
-                        (sel) => getSelectionSize(update.state, sel)
-                    ).reduce((a, b) => a + b, 0)
+                    const selectionSize = update.state.selection.ranges.some((sel) => !sel.empty)
+                        ? update.state.selection.ranges.map(
+                            (sel) => getSelectionSize(update.state, sel)
+                        ).reduce((a, b) => a + b, 0)
+                        : 0
 
                     const block = getActiveNoteBlock(update.state)
                     if (block && cursorLine) {

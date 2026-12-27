@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import { markRaw } from 'vue'
 import {
     LIBRARY_SEARCH_CANCEL,
     LIBRARY_SEARCH_DONE,
@@ -46,11 +47,16 @@ export const useSearchStore = defineStore("search", {
                 return
             }
             this.listenersInitialized = true
-            window.heynote.mainProcess.on(LIBRARY_SEARCH_MATCH, (event, match) => {
-                if (!this.searching || match.searchId !== this.searchId) {
+            window.heynote.mainProcess.on(LIBRARY_SEARCH_MATCH, (event, payload) => {
+                if (!this.searching) {
                     return
                 }
-                this.queueMatch(match)
+                const matches = Array.isArray(payload) ? payload : [payload]
+                for (const match of matches) {
+                    if (match.searchId === this.searchId) {
+                        this.queueMatch(match)
+                    }
+                }
             })
             window.heynote.mainProcess.on(LIBRARY_SEARCH_DONE, (event, payload) => {
                 this.finishSearch(payload.searchId, { cancelled: payload.cancelled })
@@ -103,13 +109,13 @@ export const useSearchStore = defineStore("search", {
                     matches: [],
                 })
             }
-            results[resultIndex].matches.push({
+            results[resultIndex].matches.push(markRaw({
                 line: match.line,
                 displayLine: match.displayLine,
                 lineNumber: match.lineNumber,
                 submatches: match.submatches || [],
                 displaySubmatches: match.displaySubmatches || [],
-            })
+            }))
         },
 
         selectResultRow(row) {

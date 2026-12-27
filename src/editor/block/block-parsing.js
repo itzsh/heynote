@@ -105,14 +105,8 @@ export function getBlocksFromString(state) {
         }
         const content = doc.sliceString(0, doc.length)
         
-        const matches = [...content.matchAll(BLOCK_DELIMITER_REGEX)]
-
-        for (let i=0; i<matches.length; i++) {
-            const match = matches[i]
-            const nextMatch = i < matches.length - 1 ? matches[i+1] : null
-
+        const pushBlock = (match, blockEnd) => {
             const blockStart = match.index
-            const blockEnd = nextMatch ? nextMatch.index : doc.length
             const delimiterEnd = match.index + match[0].length
             //const contentFrom = delimiterEnd + 1
 
@@ -121,7 +115,7 @@ export function getBlocksFromString(state) {
             const createdMatch = delimiterText.match(CREATED_METADATA_REGEX)
             const created = createdMatch ? createdMatch[1] : undefined
 
-            const block = {
+            blocks.push({
                 language: {
                     name: match[1],
                     auto: match[2] === "-a",
@@ -139,8 +133,20 @@ export function getBlocksFromString(state) {
                     to: blockEnd,
                 },
                 created: created,
-            };
-            blocks.push(block);
+            });
+        }
+
+        BLOCK_DELIMITER_REGEX.lastIndex = 0
+        let match
+        let previousMatch = null
+        while ((match = BLOCK_DELIMITER_REGEX.exec(content)) !== null) {
+            if (previousMatch) {
+                pushBlock(previousMatch, match.index)
+            }
+            previousMatch = match
+        }
+        if (previousMatch) {
+            pushBlock(previousMatch, doc.length)
         }
         firstBlockDelimiterSize = blocks[0]?.delimiter.to
         //console.log("getBlocksFromString() took", timer(), "ms")

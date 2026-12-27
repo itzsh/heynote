@@ -25,12 +25,14 @@ const untildify = (pathWithTilde) => {
     return homeDir ? pathWithTilde.replace(/^~(?=$|\/|\\)/, homeDir) : pathWithTilde
 }
 
-async function readNoteMetadata(filePath) {
-    const chunks = []
-    for await (let chunk of fs.createReadStream(filePath, { start: 0, end:4000 })) {
-        chunks.push(chunk)
+const METADATA_READ_LIMIT = 4001
+const METADATA_READ_CONCURRENCY = 32
+
+function parseNoteMetadataFromString(content) {
+    if (typeof content !== "string") {
+        return null
     }
-    const headContent = Buffer.concat(chunks).toString("utf8")
+    const headContent = content.slice(0, METADATA_READ_LIMIT)
     const firstSeparator = headContent.indexOf("\n∞∞∞")
     if (firstSeparator === -1) {
         return null
@@ -41,6 +43,37 @@ async function readNoteMetadata(filePath) {
     } catch (e) {
         return {}
     }
+}
+
+async function readNoteMetadata(filePath) {
+    let handle
+    try {
+        handle = await fs.promises.open(filePath, "r")
+        const buffer = Buffer.allocUnsafe(METADATA_READ_LIMIT)
+        const { bytesRead } = await handle.read(buffer, 0, METADATA_READ_LIMIT, 0)
+        return parseNoteMetadataFromString(buffer.toString("utf8", 0, bytesRead))
+    } catch (e) {
+        return null
+    } finally {
+        await handle?.close().catch(() => {})
+    }
+}
+
+async function mapWithConcurrency(items, limit, mapper) {
+    const results = new Array(items.length)
+    let nextIndex = 0
+    async function worker() {
+        while (true) {
+            const index = nextIndex++
+            if (index >= items.length) {
+                return
+            }
+            results[index] = await mapper(items[index], index)
+        }
+    }
+    const workerCount = Math.min(limit, items.length)
+    await Promise.all(Array.from({ length: workerCount }, () => worker()))
+    return results
 }
 
 
@@ -55,6 +88,9 @@ export class FileLibrary {
         this.imagesBasePath = join(this.basePath, ".images")
         this.jetpack = jetpack.cwd(this.basePath)
         this.files = {};
+        this.metadataCache = new Map()
+        this.directoryCache = null
+        this.directoryListPromise = null
         this.watcher = null;
         this.contentSaved = false
         this.onChangeCallback = null
@@ -88,7 +124,9 @@ export class FileLibrary {
         if (!this.files[path]) {
             throw new Error(`File not loaded: ${path}`)
         }
-        return await this.files[path].save(content)
+        const saveResult = await this.files[path].save(content)
+        await this._updateMetadataCache(path, content)
+        return saveResult
     }
 
     async create(path, content) {
@@ -97,6 +135,8 @@ export class FileLibrary {
         }
         const fullPath = join(this.basePath, path)
         await this.jetpack.writeAsync(fullPath, content)
+        this._invalidateDirectories()
+        await this._updateMetadataCache(path, content)
     }
 
     async createDirectory(path) {
@@ -108,6 +148,7 @@ export class FileLibrary {
             throw new Error(`A file already exists at path: ${path}`)
         }
         await this.jetpack.dirAsync(fullPath)
+        this._invalidateDirectories()
     }
 
     async move(path, newPath) {
@@ -117,6 +158,12 @@ export class FileLibrary {
         const fullOldPath = join(this.basePath, path)
         const fullNewPath = join(this.basePath, newPath)
         await this.jetpack.moveAsync(fullOldPath, fullNewPath)
+        const cached = this.metadataCache.get(path)
+        this.metadataCache.delete(path)
+        if (cached) {
+            this.metadataCache.set(newPath, cached)
+        }
+        this._invalidateDirectories()
     }
 
     async delete(path) {
@@ -125,6 +172,27 @@ export class FileLibrary {
         }
         const fullPath = join(this.basePath, path)
         await this.jetpack.removeAsync(fullPath)
+        this.metadataCache.delete(path)
+        this._invalidateDirectories()
+    }
+
+    async _updateMetadataCache(path, content) {
+        let stat
+        try {
+            stat = await fs.promises.stat(join(this.basePath, path))
+        } catch (e) {
+            this.metadataCache.delete(path)
+            return
+        }
+        this.metadataCache.set(path, {
+            mtimeMs: stat.mtimeMs,
+            size: stat.size,
+            metadata: parseNoteMetadataFromString(content),
+        })
+    }
+
+    _invalidateDirectories() {
+        this.directoryCache = null
     }
 
     async isDirectoryEmpty(path) {
@@ -155,20 +223,45 @@ export class FileLibrary {
 
     async getList() {
         //console.log("Listing notes")
-        const notes = {}
         const files = await this.jetpack.findAsync(".", {
             matching: "*.txt",
             recursive: true,
         })
-        const promises = []
-        for (const file of files) {
-            promises.push(readNoteMetadata(join(this.basePath, file)))
-        }
-        const metadataList = await Promise.all(promises)
-        metadataList.forEach((metadata, i) => {
+        const previousCache = this.metadataCache
+        const metadataList = await mapWithConcurrency(
+            files,
+            METADATA_READ_CONCURRENCY,
+            async (file) => {
+                const fullPath = join(this.basePath, file)
+                let stat
+                try {
+                    stat = await fs.promises.stat(fullPath)
+                } catch (e) {
+                    return null
+                }
+                const cached = previousCache.get(file)
+                if (cached && cached.mtimeMs === stat.mtimeMs && cached.size === stat.size) {
+                    return cached
+                }
+                return {
+                    mtimeMs: stat.mtimeMs,
+                    size: stat.size,
+                    metadata: await readNoteMetadata(fullPath),
+                }
+            },
+        )
+        const notes = {}
+        const nextCache = new Map()
+        metadataList.forEach((entry, i) => {
             const path = files[i]
-            notes[path] = metadata
+            if (!entry) {
+                notes[path] = null
+                return
+            }
+            notes[path] = entry.metadata
+            nextCache.set(path, entry)
         })
+        this.metadataCache = nextCache
         return notes
     }
 
@@ -176,12 +269,22 @@ export class FileLibrary {
      * @returns {Array<string>} List of path to all directories, but not the root directory.
      */
     async getDirectoryList() {
-         const directories = await this.jetpack.findAsync("", {
-            files: false,
-            directories: true,
-            recursive: true,
-         })
-         return directories
+        if (this.directoryCache) {
+            return [...this.directoryCache]
+        }
+        if (!this.directoryListPromise) {
+            this.directoryListPromise = this.jetpack.findAsync("", {
+                files: false,
+                directories: true,
+                recursive: true,
+            }).then((directories) => {
+                this.directoryCache = directories
+                return directories
+            }).finally(() => {
+                this.directoryListPromise = null
+            })
+        }
+        return [...await this.directoryListPromise]
     }
 
     setupWatcher() {
@@ -195,6 +298,7 @@ export class FileLibrary {
                 },
                 async (eventType, changedPath) => {
                     //console.log("File changed", eventType, changedPath)
+                    this._invalidateDirectories()
                     for (const [path, buffer] of Object.entries(this.files)) {
                         if (changedPath === basename(path)) {
                             const content = await buffer.loadIfChanged()
@@ -227,8 +331,8 @@ export class FileLibrary {
     }
 
     close() {
-        for (const buffer of Object.values(this.files)) {
-            this.closeFile(buffer.filePath)
+        for (const path of Object.keys(this.files)) {
+            this.closeFile(path)
         }
         this.stopWatcher()
     }
@@ -322,7 +426,27 @@ export class NoteBuffer {
     constructor({fullPath, library}) {
         this.fullPath = fullPath
         this._lastKnownContent = null
+        this._lastMtimeMs = null
+        this._lastSize = null
         this.library = library
+    }
+
+    async _currentStat() {
+        try {
+            return await fs.promises.stat(this.fullPath)
+        } catch (e) {
+            return null
+        }
+    }
+
+    _setStat(stat) {
+        if (stat) {
+            this._lastMtimeMs = stat.mtimeMs
+            this._lastSize = stat.size
+        } else {
+            this._lastMtimeMs = null
+            this._lastSize = null
+        }
     }
 
     async read() {
@@ -336,6 +460,7 @@ export class NoteBuffer {
     async load() {
         const content = await this.read()
         this._lastKnownContent = content
+        this._setStat(await this._currentStat())
         return content
     }
 
@@ -345,9 +470,20 @@ export class NoteBuffer {
      * _lastKnownContent in sync.
      */
     async loadIfChanged() {
+        const stat = await this._currentStat()
+        if (!stat) {
+            return null
+        }
+        if (this._lastMtimeMs === stat.mtimeMs && this._lastSize === stat.size) {
+            return null
+        }
         const content = await this.read()
         // if the file was removed (e.g. during an atomic save) the content will be undefined
-        if (content !== undefined && this._lastKnownContent !== content) {
+        if (content === undefined) {
+            return null
+        }
+        this._setStat(await this._currentStat() || stat)
+        if (this._lastKnownContent !== content) {
             this._lastKnownContent = content
             return content
         }
@@ -356,10 +492,11 @@ export class NoteBuffer {
 
     async save(content) {
         this._lastKnownContent = content
-        const saveResult = await this.library.jetpack.write(this.fullPath, content, {
+        const saveResult = await this.library.jetpack.writeAsync(this.fullPath, content, {
             atomic: true,
             mode: '600',
         })
+        this._setStat(await this._currentStat())
         return saveResult
     }
 

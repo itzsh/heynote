@@ -27,35 +27,44 @@ function cancelIdleCallbackCompat(id) {
 
 // we'll use a shared global web worker for the language detection, for multiple Editor instances
 const editorInstances = {}
-const detectionWorker = new Worker('langdetect-worker.js?worker');
-detectionWorker.onmessage = (event) => {
-    //console.log("event:", event.data)
-    if (!event.data.guesslang.language) {
-        return
-    }
-    
-    const editor = editorInstances[event.data.path]
-    //const editor = getEditor()
-    const view = editor.view
-    const state = view.state
-    const block = getActiveNoteBlock(state)
-    const newLang = GUESSLANG_TO_TOKEN[event.data.guesslang.language]
-    if (block.language.auto === true && block.language.name !== newLang) {
-        //console.log("New auto detected language:", newLang, "Confidence:", event.data.guesslang.confidence)
-        let content = state.doc.sliceString(block.content.from, block.content.to)
-        const threshold = content.length * 0.1
-        if (levenshtein_distance(content, event.data.content) <= threshold) {
-            // the content has not changed significantly so it's safe to change the language
-            if (redoDepth(state) === 0) {
-                console.log("Changing language to", newLang)
-                changeLanguageTo(state, view.dispatch, block, newLang, true)
-            } else {
-                console.log("Not changing language because the user has undo:ed and has redo history")
+let detectionWorker = null
+function getDetectionWorker() {
+    if (!detectionWorker) {
+        detectionWorker = new Worker('langdetect-worker.js?worker')
+        detectionWorker.onmessage = (event) => {
+            //console.log("event:", event.data)
+            if (!event.data.guesslang.language) {
+                return
             }
-        } else {
-            console.log("Content has changed significantly, not setting new language")
+            
+            const editor = editorInstances[event.data.path]
+            if (!editor) {
+                return
+            }
+            //const editor = getEditor()
+            const view = editor.view
+            const state = view.state
+            const block = getActiveNoteBlock(state)
+            const newLang = GUESSLANG_TO_TOKEN[event.data.guesslang.language]
+            if (block.language.auto === true && block.language.name !== newLang) {
+                //console.log("New auto detected language:", newLang, "Confidence:", event.data.guesslang.confidence)
+                let content = state.doc.sliceString(block.content.from, block.content.to)
+                const threshold = content.length * 0.1
+                if (levenshtein_distance(content, event.data.content) <= threshold) {
+                    // the content has not changed significantly so it's safe to change the language
+                    if (redoDepth(state) === 0) {
+                        console.log("Changing language to", newLang)
+                        changeLanguageTo(state, view.dispatch, block, newLang, true)
+                    } else {
+                        console.log("Not changing language because the user has undo:ed and has redo history")
+                    }
+                } else {
+                    console.log("Content has changed significantly, not setting new language")
+                }
+            }
         }
     }
+    return detectionWorker
 }
 
 export function languageDetection(path, getEditor) {
@@ -114,7 +123,7 @@ export function languageDetection(path, getEditor) {
                         if (!previousBlockContent[idx] || levenshtein_distance(previousBlockContent[idx], content) >= threshold) {
                             // the content has changed significantly, so schedule a language detection
                             //console.log("Scheduling language detection for block", idx, "with threshold", threshold)
-                            detectionWorker.postMessage({
+                            getDetectionWorker().postMessage({
                                 content: content,
                                 idx: idx,
                                 path: path,

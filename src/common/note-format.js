@@ -1,7 +1,12 @@
-import { major } from "semver";
-
-
 const FORMAT_VERSION = "2.0.0"
+
+function majorVersion(version) {
+    if (typeof version !== "string") {
+        return 0
+    }
+    const match = /^\s*v?(\d+)/.exec(version)
+    return match ? Number(match[1]) : 0
+}
 
 
 export class NoteFormat {
@@ -23,7 +28,7 @@ export class NoteFormat {
             note.content = data.slice(firstSeparator)
         }
         
-        if (major(note.metadata.formatVersion) > major(FORMAT_VERSION)) {
+        if (majorVersion(note.metadata.formatVersion) > majorVersion(FORMAT_VERSION)) {
             throw new Error(`Unsupported Heynote format version: ${note.metadata.formatVersion}. You probably need to update Heynote.`)
         }
 

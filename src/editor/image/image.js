@@ -8,6 +8,21 @@ import { ImageWidget } from "./widget.js"
 import { parseImages } from "./image-parsing.js"
 
 
+function changesCanCreateImageTag(transaction) {
+    let canCreate = false
+    transaction.changes.iterChanges((fromA, toA, fromB, toB, inserted) => {
+        if (fromA !== toA) {
+            canCreate = true
+            return
+        }
+        const text = inserted.toString()
+        if (text.includes("<") || text.includes("∞") || text.includes(">")) {
+            canCreate = true
+        }
+    })
+    return canCreate
+}
+
 export const imageState = StateField.define({
     create(state) {
         return parseImages(state);
@@ -16,6 +31,9 @@ export const imageState = StateField.define({
         // if blocks are empty it likely means we didn't get a parsed syntax tree, and then we want to update
         // the blocks on all updates (and not just document changes)
         if (transaction.docChanged) {
+            if (images.length === 0 && !changesCanCreateImageTag(transaction)) {
+                return images
+            }
             return parseImages(transaction.state);
         }
         return images

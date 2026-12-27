@@ -22,6 +22,8 @@
                 isResizing: false,
                 resizeStartX: 0,
                 resizeStartWidth: 0,
+                resizeRafId: null,
+                pendingResizeWidth: null,
             }
         },
 
@@ -30,6 +32,7 @@
         },
 
         beforeUnmount() {
+            this.cancelResizeFrame()
             this.$refs.resizer?.removeEventListener("mousedown", this.onResizerMouseDown)
             window.removeEventListener("mousemove", this.onWindowMouseMove)
             window.removeEventListener("mouseup", this.onWindowMouseUp)
@@ -99,7 +102,24 @@
                 const minWidth = 120
                 const maxWidth = Math.max(minWidth, Math.min(800, window.innerWidth - 200))
                 const clampedWidth = Math.max(minWidth, Math.min(width, maxWidth))
-                this.heynoteStore.leftPanelWidth = clampedWidth
+                this.pendingResizeWidth = clampedWidth
+                if (this.resizeRafId !== null) {
+                    return
+                }
+                this.resizeRafId = requestAnimationFrame(() => {
+                    this.resizeRafId = null
+                    if (this.pendingResizeWidth !== null) {
+                        this.heynoteStore.leftPanelWidth = this.pendingResizeWidth
+                        this.pendingResizeWidth = null
+                    }
+                })
+            },
+
+            cancelResizeFrame() {
+                if (this.resizeRafId !== null) {
+                    cancelAnimationFrame(this.resizeRafId)
+                    this.resizeRafId = null
+                }
             },
 
             onWindowMouseUp() {
@@ -109,6 +129,11 @@
                 this.isResizing = false
                 window.removeEventListener("mousemove", this.onWindowMouseMove)
                 window.removeEventListener("mouseup", this.onWindowMouseUp)
+                this.cancelResizeFrame()
+                if (this.pendingResizeWidth !== null) {
+                    this.heynoteStore.leftPanelWidth = this.pendingResizeWidth
+                    this.pendingResizeWidth = null
+                }
                 const width = Math.round(this.heynoteStore.leftPanelWidth)
                 if (this.settingsStore.settings.leftPanelWidth !== width) {
                     this.settingsStore.updateSettings({

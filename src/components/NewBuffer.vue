@@ -197,8 +197,8 @@
                 }
             },
 
-            findAvailableBufferPath() {
-                let slug = filenameSlug(this.name)
+            async findAvailableBufferPath() {
+                let slug = await filenameSlug(this.name)
                 if (slug === "") {
                     this.errors.name = true
                     return null
@@ -211,7 +211,7 @@
                     if (!this.buffers[path]) {
                         break
                     }
-                    slug = filenameSlug(this.name + "-" + i)
+                    slug = await filenameSlug(this.name + "-" + i)
                 }
                 if (this.buffers[path]) {
                     console.error("Failed to create buffer, path already exists", path)
@@ -222,7 +222,7 @@
             },
 
             async submit() {
-                const path = this.findAvailableBufferPath()
+                const path = await this.findAvailableBufferPath()
                 if (!path) {
                     return
                 }

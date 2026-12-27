@@ -16,6 +16,7 @@ import {
 } from "../common/constants"
 
 const pathSep = window.heynote.buffer.pathSeparator
+let initialBuffersPromise = null
 
 // New notes are named after the local date and time, e.g. 20261214153045.
 function formatTimestampName(date = new Date()) {
@@ -32,6 +33,7 @@ function getDirectoryPath(path) {
 export const useHeynoteStore = defineStore("heynote", {
     state: () => ({
         buffers: {},
+        buffersLoaded: false,
         recentBufferPaths: [SCRATCH_FILE_NAME],
         openTabs: [],
         closedTabs: [],
@@ -81,8 +83,21 @@ export const useHeynoteStore = defineStore("heynote", {
             this.setBuffers(await window.heynote.buffer.getList())
         },
 
+        async ensureBuffersLoaded() {
+            if (this.buffersLoaded) {
+                return
+            }
+            if (!initialBuffersPromise) {
+                initialBuffersPromise = this.updateBuffers().finally(() => {
+                    initialBuffersPromise = null
+                })
+            }
+            await initialBuffersPromise
+        },
+
         setBuffers(buffers) {
             this.buffers = buffers
+            this.buffersLoaded = true
         },
 
         focusEditor() {
@@ -455,7 +470,7 @@ export const useHeynoteStore = defineStore("heynote", {
             note.metadata.name = name
             //console.log("saving", path, note.serialize())
             await window.heynote.buffer.create(path, note.serialize())
-            this.updateBuffers()
+            await this.updateBuffers()
         },
 
         /**
@@ -491,7 +506,6 @@ export const useHeynoteStore = defineStore("heynote", {
             const data = getBlockDelimiter(defaultBlockToken, defaultBlockAutoDetect)
 
             await this.saveNewBuffer(path, name, data)
-            await this.updateBuffers()
             this.openBuffer(path)
             return path
         },
@@ -504,7 +518,7 @@ export const useHeynoteStore = defineStore("heynote", {
             if (path === SCRATCH_FILE_NAME) {
                 throw new Error("Can't rename scratch file")
             }
-            const slug = filenameSlug(name)
+            const slug = await filenameSlug(name)
             if (!slug) {
                 throw new Error(t("error.invalidName"))
             }
@@ -688,7 +702,7 @@ export async function initHeynoteStore() {
     window.heynote.mainProcess.on(FOCUS_EDITOR_EVENT, () => {
         requestAnimationFrame(() => heynoteStore.focusEditor())
     })
-    await heynoteStore.updateBuffers()
+    await heynoteStore.ensureBuffersLoaded()
     heynoteStore.loadTabsState()
 
     window.heynote.mainProcess.on(CONTEXT_MENU_CLOSED, (event) => {

@@ -11,6 +11,10 @@
         ? new Intl.Segmenter(undefined, { granularity: "grapheme" })
         : null
 
+    // Highlighted parts only depend on the immutable match data, so cache them
+    // across selection changes and re-renders.
+    const highlightedPartsCache = new WeakMap()
+
     export default {
         props: ["result", "query", "caseSensitive"],
 
@@ -95,31 +99,41 @@
             },
 
             highlightedParts(match) {
+                const cached = highlightedPartsCache.get(match)
+                if (cached) {
+                    return cached
+                }
                 const line = match.displayLine || match.line
                 const submatches = this.normalizedSubmatchList(match.displaySubmatches || match.submatches)
+                let parts
                 if (submatches.length === 0) {
-                    return [{ text: line, highlight: false }]
-                }
-                const preview = this.matchPreview(line, submatches[0].start)
-                const visibleLine = preview.line
-                const parts = []
-                let cursor = 0
-                for (const submatch of submatches) {
-                    const start = Math.max(preview.prefixLength, submatch.start - preview.startIndex + preview.prefixLength)
-                    const end = Math.min(visibleLine.length, submatch.end - preview.startIndex + preview.prefixLength)
-                    if (end <= start || end <= cursor) {
-                        continue
+                    parts = [{ text: line, highlight: false }]
+                } else {
+                    const preview = this.matchPreview(line, submatches[0].start)
+                    const visibleLine = preview.line
+                    parts = []
+                    let cursor = 0
+                    for (const submatch of submatches) {
+                        const start = Math.max(preview.prefixLength, submatch.start - preview.startIndex + preview.prefixLength)
+                        const end = Math.min(visibleLine.length, submatch.end - preview.startIndex + preview.prefixLength)
+                        if (end <= start || end <= cursor) {
+                            continue
+                        }
+                        if (start > cursor) {
+                            parts.push({ text: visibleLine.slice(cursor, start), highlight: false })
+                        }
+                        parts.push({ text: visibleLine.slice(start, end), highlight: true })
+                        cursor = end
                     }
-                    if (start > cursor) {
-                        parts.push({ text: visibleLine.slice(cursor, start), highlight: false })
+                    if (cursor < visibleLine.length) {
+                        parts.push({ text: visibleLine.slice(cursor), highlight: false })
                     }
-                    parts.push({ text: visibleLine.slice(start, end), highlight: true })
-                    cursor = end
+                    if (!parts.length) {
+                        parts = [{ text: visibleLine, highlight: false }]
+                    }
                 }
-                if (cursor < visibleLine.length) {
-                    parts.push({ text: visibleLine.slice(cursor), highlight: false })
-                }
-                return parts.length ? parts : [{ text: visibleLine, highlight: false }]
+                highlightedPartsCache.set(match, parts)
+                return parts
             },
 
             normalizedSubmatches(match) {
@@ -288,6 +302,8 @@
                 white-space: nowrap
                 overflow: hidden
                 position: relative
+                content-visibility: auto
+                contain-intrinsic-block-size: 24px
                 &:hover
                     background-color: rgba(0,0,0, 0.06)
                     +dark-mode

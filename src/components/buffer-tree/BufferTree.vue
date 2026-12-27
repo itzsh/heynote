@@ -68,10 +68,8 @@
         },
 
         async mounted() {
-            await Promise.all([
-                this.updateBuffers(),
-                this.refreshDirectoryList(),
-            ])
+            await this.ensureBuffersLoaded()
+            await this.refreshDirectoryList()
             this.syncFolderOpenState()
             this.$nextTick(() => this.scrollActiveBufferIntoView())
             if (this.consumeFocusBufferTreeOnMount()) {
@@ -91,12 +89,9 @@
         },
 
         watch: {
-            buffers: {
-                deep: true,
-                handler() {
-                    this.refreshDirectoryList()
-                    this.syncFolderOpenState()
-                },
+            buffers() {
+                this.refreshDirectoryList()
+                this.syncFolderOpenState()
             },
             currentBufferPath() {
                 this.openCurrentPathFolders()
@@ -116,6 +111,10 @@
                 "bufferTreeFocusRequestId",
             ]),
 
+            treeRoot() {
+                return this.buildTree()
+            },
+
             visibleItems() {
                 const rows = []
                 const walk = (folder, level, folderPath) => {
@@ -134,8 +133,8 @@
                         })
                     }
 
-                    const folders = [...folder.folders].sort(compareByName)
-                    const files = [...folder.files].sort(compareByName)
+                    const folders = folder.folders
+                    const files = folder.files
                     for (const childFolder of folders) {
                         rows.push({
                             type: "folder",
@@ -192,7 +191,7 @@
                     }
                 }
 
-                walk(this.buildTree(), 0, "")
+                walk(this.treeRoot, 0, "")
                 return rows
             },
 
@@ -203,7 +202,7 @@
 
         methods: {
             ...mapActions(useHeynoteStore, [
-                "updateBuffers",
+                "ensureBuffersLoaded",
                 "openBuffer",
                 "createDirectory",
                 "moveBuffer",
@@ -325,16 +324,19 @@
                     path: "",
                     folders: [],
                     files: [],
+                    folderLookup: new Map(),
                 }
                 const getOrCreateFolder = (parent, name, path) => {
-                    let folder = parent.folders.find((item) => item.path === path)
+                    let folder = parent.folderLookup.get(path)
                     if (!folder) {
                         folder = {
                             name,
                             path,
                             folders: [],
                             files: [],
+                            folderLookup: new Map(),
                         }
+                        parent.folderLookup.set(path, folder)
                         parent.folders.push(folder)
                     }
                     return folder
@@ -373,6 +375,13 @@
                         name: this.displayBufferName(bufferPath, metadata?.name || fileBaseName(filename || bufferPath)),
                     })
                 }
+
+                const sortFolder = (folder) => {
+                    folder.folders.sort(compareByName)
+                    folder.files.sort(compareByName)
+                    folder.folders.forEach(sortFolder)
+                }
+                sortFolder(root)
                 return root
             },
 
@@ -495,7 +504,7 @@
                     this.finishRename()
                     return
                 }
-                if (!filenameSlug(name)) {
+                if (!(await filenameSlug(name))) {
                     this.renameError = true
                     useErrorStore().addError(t("error.invalidName"))
                     return
@@ -906,6 +915,8 @@
         font-size: 13px
         line-height: 20px
         padding: 2px 10px
+        content-visibility: auto
+        contain-intrinsic-block-size: 24px
         scroll-margin-top: 36px
         scroll-margin-bottom: 36px
         padding-left: calc(24px + var(--indent-level) * 20px)

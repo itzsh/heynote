@@ -31,14 +31,6 @@ import { diff } from "@codemirror/legacy-modes/mode/diff";
 import { powerShell } from "@codemirror/legacy-modes/mode/powershell";
 import { lua } from "@codemirror/legacy-modes/mode/lua";
 
-import typescriptPlugin from "prettier/plugins/typescript"
-import babelPrettierPlugin from "prettier/plugins/babel"
-import htmlPrettierPlugin from "prettier/plugins/html"
-import cssPrettierPlugin from "prettier/plugins/postcss"
-import markdownPrettierPlugin from "prettier/plugins/markdown"
-import yamlPrettierPlugin from "prettier/plugins/yaml"
-import * as prettierPluginEstree from "prettier/plugins/estree";
-
 import { mathjsLanguage } from "heynote-lang-mathjs"
 
 
@@ -86,7 +78,7 @@ export const LANGUAGES = [
         name: "JSON",
         parser: jsonLanguage.parser,
         guesslang: "json",
-        prettier: {parser:"json-stringify", plugins: [babelPrettierPlugin, prettierPluginEstree]},
+        prettier: {parser:"json-stringify"},
     }),
     new Language({
         token: "python",
@@ -99,7 +91,7 @@ export const LANGUAGES = [
         name: "HTML",
         parser: htmlLanguage.parser,
         guesslang: "html",
-        prettier: {parser:"html", plugins: [htmlPrettierPlugin]},
+        prettier: {parser:"html"},
     }),
     new Language({
         token: "sql",
@@ -113,7 +105,7 @@ export const LANGUAGES = [
         name: "Markdown",
         parser: markdownLanguage.parser,
         guesslang: "md",
-        prettier: {parser:"markdown", plugins: [markdownPrettierPlugin]},
+        prettier: {parser:"markdown"},
     }),
     new Language({
         token: "java",
@@ -138,7 +130,7 @@ export const LANGUAGES = [
         name: "CSS",
         parser: cssLanguage.parser,
         guesslang: "css",
-        prettier: {parser:"css", plugins: [cssPrettierPlugin]},
+        prettier: {parser:"css"},
     }),
     new Language({
         token: "xml",
@@ -181,7 +173,7 @@ export const LANGUAGES = [
         name: "YAML",
         parser: StreamLanguage.define(yaml).parser,
         guesslang: "yaml",
-        prettier: {parser:"yaml", plugins: [yamlPrettierPlugin]},
+        prettier: {parser:"yaml"},
     }),
     new Language({
         token: "toml",
@@ -218,28 +210,28 @@ export const LANGUAGES = [
         name: "JavaScript",
         parser: javascriptLanguage.parser,
         guesslang: "js",
-        prettier: {parser:"babel", plugins: [babelPrettierPlugin, prettierPluginEstree]},
+        prettier: {parser:"babel"},
     }),
     new Language({
         token: "jsx",
         name: "JSX",
         parser: jsxLanguage.parser,
         guesslang: null,
-        prettier: {parser:"babel", plugins: [babelPrettierPlugin, prettierPluginEstree]},
+        prettier: {parser:"babel"},
     }),
     new Language({
         token: "typescript",
         name: "TypeScript",
         parser: typescriptLanguage.parser,
         guesslang: "ts",
-        prettier: {parser:"typescript", plugins: [typescriptPlugin, prettierPluginEstree]},
+        prettier: {parser:"typescript"},
     }),
     new Language({
         token: "tsx",
         name: "TSX",
         parser: tsxLanguage.parser,
         guesslang: null,
-        prettier: {parser:"typescript", plugins: [typescriptPlugin, prettierPluginEstree]},
+        prettier: {parser:"typescript"},
     }),
     new Language({
         token: "swift",

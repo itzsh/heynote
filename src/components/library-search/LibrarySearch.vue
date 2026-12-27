@@ -17,6 +17,7 @@
         data() {
             return {
                 query: "",
+                searchDebounceTimer: null,
             }
         },
 
@@ -27,12 +28,13 @@
         },
 
         beforeUnmount() {
+            this.clearScheduledSearch()
             this.searchStore.cancelActiveSearch()
         },
 
         watch: {
             query() {
-                this.search()
+                this.scheduleSearch()
             },
             caseSensitive() {
                 this.persistLibrarySearchSettings()
@@ -95,7 +97,23 @@
                 })
             },
 
+            clearScheduledSearch() {
+                if (this.searchDebounceTimer !== null) {
+                    clearTimeout(this.searchDebounceTimer)
+                    this.searchDebounceTimer = null
+                }
+            },
+
+            scheduleSearch() {
+                this.clearScheduledSearch()
+                this.searchDebounceTimer = setTimeout(() => {
+                    this.searchDebounceTimer = null
+                    this.searchStore.search(this.query)
+                }, 150)
+            },
+
             search() {
+                this.clearScheduledSearch()
                 this.searchStore.search(this.query)
             },
 
@@ -120,6 +138,11 @@
                     return
                 }
                 event.preventDefault()
+                if (this.searchDebounceTimer !== null) {
+                    this.clearScheduledSearch()
+                    this.searchStore.search(this.query)
+                }
+                this.searchStore.flushPendingMatches()
                 this.focusFirstResult()
             },
 

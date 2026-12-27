@@ -88,10 +88,12 @@ export class HeynoteEditor {
         this.spellcheckCompartment = new Compartment
         this.setDefaultBlockLanguage(defaultBlockToken, defaultBlockAutoDetect)
         this.contentLoaded = false
+        this.destroyed = false
         this.notesStore = useHeynoteStore()
         this.errorStore = useErrorStore()
         this.name = ""
         this.selectionMarkMode = false
+        this.diskTextContent = null
         
 
         const state = EditorState.create({
@@ -146,9 +148,10 @@ export class HeynoteEditor {
         })
 
         // make sure saveFunction is called when page is unloaded
-        window.addEventListener("beforeunload", () => {
+        this.onBeforeUnload = () => {
             this.save()
-        })
+        }
+        window.addEventListener("beforeunload", this.onBeforeUnload)
 
         this.view = new EditorView({
             state: state,
@@ -168,7 +171,9 @@ export class HeynoteEditor {
 
         // trigger setFont once the fonts has loaded
         document.fonts.ready.then(() => {
-            this.setFont(fontFamily, fontSize)
+            if (!this.destroyed) {
+                this.setFont(fontFamily, fontSize)
+            }
         })
     }
 
@@ -180,9 +185,10 @@ export class HeynoteEditor {
         if (content === this.diskContent) {
             return
         }
-        const textChanged = this.note.content !== NoteFormat.load(this.diskContent).content
+        const textChanged = this.diskTextContent !== null && this.note.content !== this.diskTextContent
         //console.log("saving:", this.path)
         this.diskContent = content
+        this.diskTextContent = this.note.content
         await window.heynote.buffer.save(this.path, content)
         if (textChanged) {
             this.notesStore.bufferContentSaveId++
@@ -234,6 +240,7 @@ export class HeynoteEditor {
             throw new Error(t("error.failedLoadNote", {message: e.message}))
         }
         this.name = this.note.metadata?.name || this.path
+        this.diskTextContent = this.note.content
         
         return new Promise((resolve) => {
             // set buffer content
@@ -471,6 +478,11 @@ export class HeynoteEditor {
     }
 
     destroy(save=true) {
+        this.destroyed = true
+        if (this.onBeforeUnload) {
+            window.removeEventListener("beforeunload", this.onBeforeUnload)
+            this.onBeforeUnload = null
+        }
         if (this.onChange) {
             window.heynote.buffer.removeOnChangeCallback(this.path, this.onChange)
         }
