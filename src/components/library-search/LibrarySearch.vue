@@ -367,8 +367,9 @@
         
         .results
             padding-top: 12px
-            overflow-y: scroll
-            height: 100%
+            overflow-y: auto
+            flex: 1
+            min-height: 0
             &:focus
                 outline: none
                 :deep(.search-result-row.selected)
